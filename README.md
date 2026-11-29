@@ -6,6 +6,8 @@ A small macOS menu bar app that shows the signed-in account's Grok subscription 
 
 It is an accessory app: no Dock icon, only a menu bar item. The item shows a monochrome mark and the current usage percent. Clicking it opens a dark detail card modelled on the grok.com usage dashboard.
 
+<img src="docs/images/screenshot.jpg" alt="Grok Usage menu bar popover" width="360">
+
 This project is unofficial. It is not affiliated with xAI.
 
 ## Risks
