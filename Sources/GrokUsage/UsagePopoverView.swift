@@ -1,4 +1,5 @@
 #if canImport(AppKit)
+import AppKit
 import GrokUsageCore
 import SwiftUI
 
@@ -37,7 +38,8 @@ struct UsagePopoverView: View {
 
     private func usageCard(_ snapshot: UsageSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .center, spacing: 8) {
+                GrokMarkView(height: 16)
                 Text(snapshot.planName ?? L.tr("Grok", comment: "Accessibility label for the menu bar mark."))
                     .font(.headline)
                     .foregroundStyle(GrokPalette.primary)
@@ -118,10 +120,13 @@ struct UsagePopoverView: View {
 
     private var signedOutPrompt: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(L.tr("Sign in to see your Grok usage.", comment: "Empty state in the popover and menu bar."))
-                .font(.headline)
-                .foregroundStyle(GrokPalette.primary)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .center, spacing: 8) {
+                GrokMarkView(height: 18)
+                Text(L.tr("Sign in to see your Grok usage.", comment: "Empty state in the popover and menu bar."))
+                    .font(.headline)
+                    .foregroundStyle(GrokPalette.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Button(L.tr("Sign in", comment: "Starts browser sign-in.")) {
                 model.signIn()
             }

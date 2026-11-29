@@ -123,7 +123,9 @@ swift test
 
 ## Menu bar artwork
 
-`Sources/GrokUsage/Resources/GrokMark.svg` and `GrokMark.pdf` are a simple monochrome placeholder (a "G"-like ring). They are not an official Grok or xAI logo. The PDF is loaded as a template image. If it is missing from the bundle, the app falls back to the SF Symbol `sparkle`.
+The menu bar item and the popover use the Grok mark from [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons): [grok.svg](https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grok.svg) and [grok-dark.svg](https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grok-dark.svg). The two files are the same shape; fills are stripped to plain black and stored as `Sources/GrokUsage/Resources/GrokMark.svg` plus a vector `GrokMark.pdf`. The app loads the PDF with `isTemplate = true`, so macOS tints it for light and dark menu bars and for the highlighted state. The mark is about 16 points tall and keeps the source aspect ratio. If the PDF is missing from the bundle, the app falls back to the SF Symbol `sparkle`.
+
+The Grok logo is a trademark of xAI. This project is not affiliated with or endorsed by xAI.
 
 ## Layout
 

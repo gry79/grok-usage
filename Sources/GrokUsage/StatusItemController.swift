@@ -46,10 +46,12 @@ final class StatusItemController: NSObject {
         popover.appearance = NSAppearance(named: .darkAqua)
 
         if let button = statusItem.button {
-            let image = StatusIcon.image()
+            let image = GrokMark.menuBarImage()
             image.isTemplate = true
             button.image = image
             button.imagePosition = .imageLeading
+            button.imageScaling = .scaleProportionallyDown
+            button.imageHugsTitle = true
             button.font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .medium)
             button.target = self
             button.action = #selector(togglePopover(_:))
@@ -266,18 +268,35 @@ final class StatusItemController: NSObject {
     }
 }
 
+/// The Grok mark as a monochrome template. Source artwork is the homarr-labs
+/// dashboard icon; fills are black so macOS can tint the image.
 @MainActor
-enum StatusIcon {
-    static func image() -> NSImage {
+enum GrokMark {
+    /// viewBox width / height from the source SVG (33.33 × 32).
+    static let aspect: CGFloat = 33.33 / 32.0
+    static let menuBarHeight: CGFloat = 16
+
+    static func menuBarImage() -> NSImage {
+        image(height: menuBarHeight)
+    }
+
+    static func image(height: CGFloat) -> NSImage {
+        let sized = base.copy() as? NSImage ?? base
+        sized.size = NSSize(width: height * aspect, height: height)
+        sized.isTemplate = true
+        sized.accessibilityDescription = L.tr("Grok", comment: "Accessibility label for the menu bar mark.")
+        return sized
+    }
+
+    private static let base: NSImage = loadBase()
+
+    private static func loadBase() -> NSImage {
         let candidates = [
             Bundle.main.url(forResource: "GrokMark", withExtension: "pdf"),
             Bundle.main.url(forResource: "GrokMark", withExtension: "pdf", subdirectory: "Resources"),
         ]
         for url in candidates.compactMap({ $0 }) {
             if let image = NSImage(contentsOf: url) {
-                image.size = NSSize(width: 16, height: 16)
-                image.isTemplate = true
-                image.accessibilityDescription = L.tr("Grok", comment: "Accessibility label for the menu bar mark.")
                 return image
             }
         }
@@ -287,6 +306,19 @@ enum StatusIcon {
         ) ?? NSImage()
         fallback.isTemplate = true
         return fallback
+    }
+}
+
+struct GrokMarkView: View {
+    var height: CGFloat = 16
+
+    var body: some View {
+        Image(nsImage: GrokMark.image(height: height))
+            .renderingMode(.template)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: height * GrokMark.aspect, height: height)
+            .accessibilityLabel(L.tr("Grok", comment: "Accessibility label for the menu bar mark."))
     }
 }
 #endif
