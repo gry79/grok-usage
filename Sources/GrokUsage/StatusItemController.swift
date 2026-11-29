@@ -37,10 +37,13 @@ final class StatusItemController: NSObject {
 
     func start() {
         let host = NSHostingController(rootView: UsagePopoverView(model: model))
-        // macOS 13+: size the popover from the SwiftUI ideal size, and drop the
-        // container safe area that shifts the card up and clips the plan row.
+        // macOS 13.0+: keep preferredContentSize in sync with the SwiftUI layout.
         host.sizingOptions = .preferredContentSize
-        host.safeAreaRegions = []
+        // safeAreaRegions is macOS 13.3+. Clearing it stops the container inset
+        // from shifting the card up. 13.0–13.2 size from fittingSize instead.
+        if #available(macOS 13.3, *) {
+            host.safeAreaRegions = []
+        }
         host.view.wantsLayer = true
         hostingController = host
         popover.contentViewController = host
@@ -238,17 +241,23 @@ final class StatusItemController: NSObject {
     fileprivate func resizePopover() {
         guard let host = hostingController else { return }
         host.view.layoutSubtreeIfNeeded()
-        var size = host.preferredContentSize
-        if size.width < 2 || size.height < 2 {
-            let fitted = host.view.fittingSize
-            if fitted.width > 2 && fitted.height > 2 {
-                size = fitted
-            }
-        }
+        let size = measuredContentSize(of: host)
         guard size.width > 2, size.height > 2 else { return }
         if popover.contentSize != size {
             popover.contentSize = size
         }
+    }
+
+    /// 13.3+ uses the hosting controller's preferred size (safe area cleared).
+    /// 13.0–13.2 use the view's fitting size, which does not need `safeAreaRegions`.
+    private func measuredContentSize(of host: NSHostingController<UsagePopoverView>) -> NSSize {
+        if #available(macOS 13.3, *) {
+            let preferred = host.preferredContentSize
+            if preferred.width > 2, preferred.height > 2 {
+                return preferred
+            }
+        }
+        return host.view.fittingSize
     }
 }
 
