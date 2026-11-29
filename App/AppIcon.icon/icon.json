@@ -21,7 +21,16 @@
           "name" : "Foreground"
         }
       ],
-      "name" : "Grok Usage"
+      "name" : "Grok Usage",
+      "shadow" : {
+        "kind" : "none",
+        "opacity" : 0
+      },
+      "specular" : false,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0
+      }
     }
   ],
   "supported-platforms" : {
