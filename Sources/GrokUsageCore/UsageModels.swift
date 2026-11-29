@@ -1,0 +1,276 @@
+import Foundation
+
+public struct ProductUsage: Equatable, Sendable, Codable, Identifiable {
+    public var product: String
+    public var usagePercent: Double
+
+    public var id: String { product }
+
+    public init(product: String, usagePercent: Double) {
+        self.product = product
+        self.usagePercent = usagePercent
+    }
+}
+
+public struct BillingCredits: Equatable, Sendable {
+    public var usedPercent: Double
+    public var periodType: String?
+    public var periodStart: Date?
+    public var periodEnd: Date?
+    public var products: [ProductUsage]
+
+    public init(
+        usedPercent: Double,
+        periodType: String?,
+        periodStart: Date?,
+        periodEnd: Date?,
+        products: [ProductUsage]
+    ) {
+        self.usedPercent = usedPercent
+        self.periodType = periodType
+        self.periodStart = periodStart
+        self.periodEnd = periodEnd
+        self.products = products
+    }
+}
+
+public struct SubscriptionDetails: Equatable, Sendable {
+    public var planName: String?
+    public var tier: String?
+    public var billingSystem: String?
+    public var status: String?
+    public var renewsAt: Date?
+
+    public init(
+        planName: String? = nil,
+        tier: String? = nil,
+        billingSystem: String? = nil,
+        status: String? = nil,
+        renewsAt: Date? = nil
+    ) {
+        self.planName = planName
+        self.tier = tier
+        self.billingSystem = billingSystem
+        self.status = status
+        self.renewsAt = renewsAt
+    }
+}
+
+public struct UsageSnapshot: Equatable, Sendable, Codable {
+    public var usedPercent: Double
+    public var periodType: String?
+    public var periodStart: Date?
+    public var periodEnd: Date?
+    public var products: [ProductUsage]
+    public var planName: String?
+    public var renewsAt: Date?
+    public var tier: String?
+    public var billingSystem: String?
+    public var fetchedAt: Date
+
+    public init(
+        usedPercent: Double,
+        periodType: String? = nil,
+        periodStart: Date? = nil,
+        periodEnd: Date? = nil,
+        products: [ProductUsage] = [],
+        planName: String? = nil,
+        renewsAt: Date? = nil,
+        tier: String? = nil,
+        billingSystem: String? = nil,
+        fetchedAt: Date
+    ) {
+        self.usedPercent = usedPercent
+        self.periodType = periodType
+        self.periodStart = periodStart
+        self.periodEnd = periodEnd
+        self.products = products
+        self.planName = planName
+        self.renewsAt = renewsAt
+        self.tier = tier
+        self.billingSystem = billingSystem
+        self.fetchedAt = fetchedAt
+    }
+
+    public var periodKind: UsagePeriodKind {
+        UsagePeriodKind.resolve(type: periodType, start: periodStart, end: periodEnd)
+    }
+}
+
+public enum UsagePeriodKind: String, Equatable, Sendable {
+    case weekly
+    case monthly
+    case daily
+    case unspecified
+
+    public static func resolve(type: String?, start: Date?, end: Date?) -> UsagePeriodKind {
+        switch type {
+        case "USAGE_PERIOD_TYPE_WEEKLY":
+            return .weekly
+        case "USAGE_PERIOD_TYPE_MONTHLY":
+            return .monthly
+        case "USAGE_PERIOD_TYPE_DAILY":
+            return .daily
+        default:
+            break
+        }
+        if let start, let end {
+            let days = end.timeIntervalSince(start) / 86_400
+            if days >= 6 && days <= 8 { return .weekly }
+            if days >= 27 && days <= 32 { return .monthly }
+            if days > 0 && days <= 1.5 { return .daily }
+        }
+        return .unspecified
+    }
+}
+
+public enum ProductKind: String, Equatable, Sendable {
+    case chat
+    case build
+    case bot
+    case cursor
+    case unknown
+}
+
+public struct ProductShare: Equatable, Sendable, Identifiable {
+    public var key: String
+    public var usagePercent: Double
+    public var kind: ProductKind
+    /// English product label. Known products use the dashboard names.
+    /// Unknown products keep the raw API key.
+    public var label: String
+
+    public var id: String { key }
+}
+
+public struct BarSegment: Equatable, Sendable {
+    public var kind: ProductKind
+    /// Fraction of the full 0...100% track, already capped so the row fits.
+    public var fraction: Double
+}
+
+public enum ProductCatalog {
+    public static func kind(for raw: String) -> ProductKind {
+        let normalized = raw.lowercased().filter { $0.isLetter || $0.isNumber }
+        switch normalized {
+        case "grokchat", "chat":
+            return .chat
+        case "grokbuild", "build":
+            return .build
+        case "grokbot", "bot":
+            return .bot
+        // Dashboard product "Cursor". The credits payload uses that name, or the
+        // numeric product code 10.
+        case "cursor", "grokcursor", "10":
+            return .cursor
+        default:
+            return .unknown
+        }
+    }
+
+    public static func label(for raw: String, kind: ProductKind) -> String {
+        switch kind {
+        case .chat: return "Chat"
+        case .build: return "Grok Build"
+        case .bot: return "Grok Bot"
+        case .cursor: return "Cursor"
+        case .unknown: return raw
+        }
+    }
+
+    public static func shares(_ products: [ProductUsage]) -> [ProductShare] {
+        products.map { product in
+            let kind = kind(for: product.product)
+            return ProductShare(
+                key: product.product,
+                usagePercent: product.usagePercent,
+                kind: kind,
+                label: label(for: product.product, kind: kind)
+            )
+        }
+        .sorted { lhs, rhs in
+            if lhs.usagePercent != rhs.usagePercent {
+                return lhs.usagePercent > rhs.usagePercent
+            }
+            return lhs.label.localizedCaseInsensitiveCompare(rhs.label) == .orderedAscending
+        }
+    }
+
+    public static func visibleShares(_ products: [ProductUsage]) -> [ProductShare] {
+        shares(products).filter { $0.usagePercent > 0 }
+    }
+
+    /// Segment widths as a fraction of the full bar. Product shares above 100%
+    /// are scaled down so they still fit. An empty list means "draw one
+    /// undifferentiated segment from `usedPercent`" — the caller does that.
+    public static func barSegments(products: [ProductUsage]) -> [BarSegment] {
+        let visible = visibleShares(products)
+        let sum = visible.reduce(0) { $0 + $1.usagePercent }
+        guard sum > 0 else { return [] }
+        let scale = sum > 100 ? 100 / sum : 1
+        return visible.map { share in
+            BarSegment(kind: share.kind, fraction: (share.usagePercent / 100) * scale)
+        }
+    }
+}
+
+public enum PercentDisplay {
+    public static func roundedWhole(_ value: Double) -> Int {
+        guard value.isFinite else { return 0 }
+        return Int(value.rounded())
+    }
+
+    public static func isBelowOne(_ value: Double) -> Bool {
+        value > 0 && value < 0.5
+    }
+}
+
+public enum PlanNameResolver {
+    public static func nonempty(_ value: String?) -> String? {
+        guard let value else { return nil }
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// Display order: grok.com `SURFACE_DISPLAY`, then settings
+    /// `subscription_tier_display`, then the raw `/v1/user` tier, then the raw
+    /// subscription tier enum. Unknown values are returned unchanged.
+    public static func resolve(
+        surfaceDisplay: String?,
+        settingsDisplay: String?,
+        userTier: String?,
+        subscriptionTier: String?
+    ) -> String? {
+        nonempty(surfaceDisplay)
+            ?? nonempty(settingsDisplay)
+            ?? nonempty(userTier)
+            ?? nonempty(subscriptionTier)
+    }
+}
+
+public enum UsageDateFormat {
+    public static func renews(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
+        format(date, template: "d MMM yyyy", locale: locale, timeZone: timeZone)
+    }
+
+    public static func resets(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
+        format(date, template: "d MMM", locale: locale, timeZone: timeZone)
+    }
+
+    public static func clockTime(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.timeZone = timeZone
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
+    }
+
+    private static func format(_ date: Date, template: String, locale: Locale, timeZone: TimeZone) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.timeZone = timeZone
+        formatter.setLocalizedDateFormatFromTemplate(template)
+        return formatter.string(from: date)
+    }
+}
