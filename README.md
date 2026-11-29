@@ -115,7 +115,7 @@ cd grok-usage
 ./build.sh
 ```
 
-`build.sh` runs `swift build -c release`, assembles `build/Grok Usage.app` (Info.plist with `LSUIElement` and `CFBundleIconFile`, the English string catalog compiled to `en.lproj/Localizable.strings`, the menu bar PDF, and `AppIcon.icns`), and ad-hoc signs the bundle. It does not regenerate the icon. The committed `.icns` is copied as-is.
+`build.sh` runs `swift build -c release`, assembles `build/Grok Usage.app` (Info.plist with `LSUIElement`, the English string catalog compiled to `en.lproj/Localizable.strings`, the menu bar PDF, and the app icon), and ad-hoc signs the bundle. With Xcode 26 or newer it compiles `App/AppIcon.icon` with `actool` into `Assets.car` and sets `CFBundleIconName` to `AppIcon`. Without that `actool`, it prints a warning and still builds, using `AppIcon.icns` (`CFBundleIconFile`) for macOS 14 and 15.
 
 `VERSION=v1.2.3 ./build.sh` writes that version into the built app (`CFBundleShortVersionString` `1.2.3`, and `CFBundleVersion` derived as period-separated integers). The source `App/Info.plist` stays at `1.0.0`. `./scripts/make_dmg.sh` then packs `dist/GrokUsage-1.2.3.dmg` with an Applications symlink and a `.sha256` file. That script needs `hdiutil`, so it runs on a Mac.
 
@@ -175,17 +175,23 @@ Create the base64 values on a Mac with `base64 -i Certificate.p12` and `base64 -
 
 The menu bar item and the popover use the Grok mark from [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons): [grok.svg](https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grok.svg) and [grok-dark.svg](https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grok-dark.svg). The two files are the same shape; fills are stripped to plain black and stored as `Sources/GrokUsage/Resources/GrokMark.svg` plus a vector `GrokMark.pdf`. The app loads the PDF with `isTemplate = true`, so macOS tints it for light and dark menu bars and for the highlighted state. The mark is 16 points tall and keeps the source aspect ratio. `build.sh` copies that PDF into the app bundle.
 
-The Finder icon, Launch at login list, and other app-icon slots use `Sources/GrokUsage/Resources/AppIcon/AppIcon.icns`. The master drawing is `AppIcon.svg`: the same mark in white, centered on a dark rounded squircle (about 824 pixels on a 1024 canvas, with a soft shadow), and a partial usage ring in the dashboard colors (Cursor blue `#1D82F5`, Chat purple, Grok Bot orange, Grok Build teal) on a faint grey track. There is still no Dock icon while the app is running, because `LSUIElement` is true.
+macOS 26 masks the icon itself. `App/AppIcon.icon` is an Icon Composer bundle: `icon.json` plus full-bleed PNG layers in `Assets/`. The background is an opaque dark gradient that reaches the edges of the 1024 canvas. The foreground is the white Grok mark and the usage ring (Cursor blue `#1D82F5`, Chat purple, Grok Bot orange, Grok Build teal) on a faint grey track. The layers are PNG, not SVG: Icon Composer drops the strokes, dashes, and transforms the ring is drawn with, which left Finder showing only the dark background. The foreground layer is listed before the opaque background so the mark is not covered. There is no drawn squircle and no transparent padding, so Finder does not put the artwork inside a second gray frame. The mark and ring are scaled from the older 824-point grid onto that full canvas.
 
-![Grok Usage app icon](Sources/GrokUsage/Resources/AppIcon/AppIcon-preview.png)
+![Grok Usage icon layers, before the system mask](Sources/GrokUsage/Resources/AppIcon/AppIcon-tahoe-preview.png)
 
-Regenerate the icon from the SVG when the artwork changes:
+`AppIcon.icns` remains the fallback for macOS 14 and 15. It is the same artwork on Apple's older squircle grid (about 824 pixels on a 1024 canvas, with a soft shadow), from `Sources/GrokUsage/Resources/AppIcon/AppIcon.svg`.
+
+There is still no Dock icon while the app is running, because `LSUIElement` is true.
+
+Regenerate both from the drawings:
 
 ```bash
 ./scripts/make_app_icon.sh
 ```
 
-That script needs `rsvg-convert` (`brew install librsvg` on macOS, `librsvg2-bin` on Debian or Ubuntu). On macOS it packs the result with `iconutil`. Elsewhere it writes a PNG-based `.icns` directly. A normal `./build.sh` does not need either tool.
+That script needs `rsvg-convert` (`brew install librsvg` on macOS, `librsvg2-bin` on Debian or Ubuntu). It rewrites the Icon Composer layer PNGs and the legacy `.icns`. On macOS it packs the `.icns` with `iconutil`. Elsewhere it writes a PNG-based `.icns`. `./build.sh` does not need `rsvg-convert`; it needs Xcode 26 or newer only for `Assets.car`.
+
+After installing a new build, Finder may keep the old picture. Copy the app into `/Applications` again, or run `killall Finder`, then look at the large preview. The icon should be the dark gradient itself, not a dark tile inside a light gray squircle.
 
 The Grok logo is a trademark of xAI. This project is not affiliated with or endorsed by xAI.
 
@@ -193,7 +199,7 @@ The Grok logo is a trademark of xAI. This project is not affiliated with or endo
 
 - `GrokUsageCore` — parsing, config, credential files, OAuth requests, `AuthProvider` / `XaiOAuthProvider`, `UsageService`. Foundation only.
 - `GrokUsage` — menu bar, popover, loopback redirect, launch-at-login. AppKit and SwiftUI.
-- `App/Info.plist` — `LSUIElement` is true, so there is no Dock icon. `CFBundleIconFile` is `AppIcon`.
+- `App/Info.plist` — `LSUIElement` is true, so there is no Dock icon. `CFBundleIconName` is `AppIcon` (Icon Composer, macOS 26). `CFBundleIconFile` is `AppIcon` (the `.icns` fallback).
 - `build.sh` — the Xcode-free `.app` build.
 
 UI strings go through `L.tr` / `L.format` and the String Catalog. A test fails if a new literal is missing from the catalog.
@@ -204,7 +210,7 @@ On macOS, the owner built the app with `./build.sh`, signed in, and confirmed th
 
 `swift test` covers the core library on Linux: billing and subscription parsing, the 0-percent default, microsecond timestamps, plan-name fallback order, config clamp and re-read, `0600`/`0700` permissions, symlink refusal, refusal of `~/.grok/auth.json`, PKCE (RFC 7636 test vector), the authorize URL (`plan=generic`, fixed redirect, no client secret), token rotation when `refresh_token` is omitted, device-code poll states, the usage service's single 401 retry, and session clear only on the third auth failure. `GrokUsage --help` runs on that same Linux build.
 
-The app icon was rasterized from `AppIcon.svg` in this environment. It has not been opened in Finder on a Mac yet.
+The Icon Composer layers are PNG. CI compiles them with `actool`, renders the built app's icon, and checks that the picture contains the white mark and the colored ring. That rendered PNG is uploaded as the `app-icon-rendered` artifact.
 
 ## References
 

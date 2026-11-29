@@ -26,9 +26,33 @@ jobs:
           xcodebuild -version
           swift --version
           xcrun --show-sdk-path
+          xcrun --find actool
+          major="$(xcodebuild -version | awk 'NR==1 { print $2 }' | cut -d. -f1)"
+          if [[ "$major" -lt 26 ]]; then
+            echo "actool needs Xcode 26 or newer to compile .icon files (found ${major})." >&2
+            exit 1
+          fi
 
       - name: Build
         run: swift build
 
       - name: Test
         run: swift test
+
+      - name: Build the app bundle and check the icon asset
+        run: |
+          REQUIRE_ACTOOL=1 ./build.sh
+          car="build/Grok Usage.app/Contents/Resources/Assets.car"
+          test -f "$car"
+          xcrun assetutil --info "$car" | tee /tmp/grok-usage-assets.txt
+          grep -q AppIcon /tmp/grok-usage-assets.txt
+          mkdir -p build/icon-preview
+          swift scripts/RenderAppIcon.swift "build/Grok Usage.app" build/icon-preview/AppIcon-rendered.png
+
+      - name: Upload the rendered app icon
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-icon-rendered
+          path: build/icon-preview/AppIcon-rendered.png
+          if-no-files-found: error

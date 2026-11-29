@@ -1,0 +1,41 @@
+{
+  "fill" : {
+    "linear-gradient" : [
+      "srgb:0.20392,0.20392,0.21176,1.00000",
+      "srgb:0.07843,0.07843,0.08627,1.00000"
+    ]
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "glass" : false,
+          "hidden" : false,
+          "image-name" : "foreground.png",
+          "name" : "Foreground"
+        },
+        {
+          "glass" : false,
+          "hidden" : false,
+          "image-name" : "background.png",
+          "name" : "Background"
+        }
+      ],
+      "name" : "Grok Usage",
+      "shadow" : {
+        "kind" : "none",
+        "opacity" : 0
+      },
+      "specular" : false,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : [
+      "macOS"
+    ]
+  }
+}
