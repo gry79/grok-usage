@@ -35,6 +35,12 @@ final class OAuthTests: XCTestCase {
         XCTAssertFalse(url.absoluteString.contains("client_secret"))
         XCTAssertEqual(OAuthEndpoints.redirectPort, 56121)
         XCTAssertEqual(OAuthEndpoints.redirectPath, "/callback")
+        let overridden = OAuthRequests.authorizationURL(clientID: "override-client", pkce: pkce, state: "state-1", nonce: "nonce-1")
+        let overriddenID = URLComponents(url: overridden, resolvingAgainstBaseURL: false)?
+            .queryItems?
+            .first { $0.name == "client_id" }?
+            .value
+        XCTAssertEqual(overriddenID, "override-client")
     }
 
     func testTokenRequestsAndRotation() async throws {

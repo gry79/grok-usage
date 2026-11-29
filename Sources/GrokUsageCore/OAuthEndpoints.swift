@@ -11,8 +11,7 @@ import Foundation
 /// rejects loopback OAuth unless `plan=generic` is set. The registered
 /// loopback redirect used by those clients is `http://127.0.0.1:56121/callback`.
 /// Change `redirectPort` / `redirectPath` in this one place if that registration
-/// changes. A random port will not work with this client id; the fallback is
-/// the device-code grant, not another port.
+/// changes. A random port is not a fallback; the fallback is the device-code grant.
 public enum OAuthEndpoints {
     public static let issuer = URL(string: "https://auth.x.ai")!
     public static let authorization = URL(string: "https://auth.x.ai/oauth2/authorize")!
@@ -21,7 +20,8 @@ public enum OAuthEndpoints {
     public static let userInfo = URL(string: "https://auth.x.ai/oauth2/userinfo")!
     public static let revocation = URL(string: "https://auth.x.ai/oauth2/revoke")!
 
-    /// Public Grok CLI OAuth client. Not a secret.
+    /// Public Grok CLI OAuth client. Not a secret. `oauthClientId` in config.json
+    /// overrides this when set.
     public static let clientID = "b1a00492-073a-47ea-816f-4c329264a828"
 
     public static let redirectHost = "127.0.0.1"

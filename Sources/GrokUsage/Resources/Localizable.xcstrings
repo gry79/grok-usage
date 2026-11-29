@@ -49,6 +49,30 @@
         }
       }
     },
+    "The system browser did not open.": {
+      "comment": "Shown when NSWorkspace cannot open the authorization page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system browser did not open."
+          }
+        }
+      }
+    },
+    "The verification page did not open.": {
+      "comment": "Shown when the device-code verification page cannot be opened.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The verification page did not open."
+          }
+        }
+      }
+    },
     "Not signed in. Sign in from the menu bar, then run --probe again.": {
       "comment": "Probe stopped because no credentials are saved.",
       "extractionState": "manual",
@@ -69,30 +93,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wrote redacted responses to %@."
-          }
-        }
-      }
-    },
-    "Waiting for the browser…": {
-      "comment": "Shown while the loopback sign-in is in progress.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waiting for the browser…"
-          }
-        }
-      }
-    },
-    "The sign-in response did not match this request. Try again.": {
-      "comment": "Shown when the OAuth state parameter does not match.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sign-in response did not match this request. Try again."
           }
         }
       }
@@ -129,6 +129,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign-in could not be completed."
+          }
+        }
+      }
+    },
+    "The sign-in response did not match this request. Try again.": {
+      "comment": "Shown when the OAuth state parameter does not match.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sign-in response did not match this request. Try again."
           }
         }
       }
@@ -409,6 +421,78 @@
         }
       }
     },
+    "Cancel": {
+      "comment": "Cancels the sign-in that is in progress.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Sign out": {
+      "comment": "Deletes the saved session and revokes its tokens.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out"
+          }
+        }
+      }
+    },
+    "Sign in": {
+      "comment": "Starts browser sign-in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        }
+      }
+    },
+    "Refresh now": {
+      "comment": "Menu action that fetches usage immediately.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh now"
+          }
+        }
+      }
+    },
+    "Launch at login": {
+      "comment": "Toggles launching the app when the user logs in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch at login"
+          }
+        }
+      }
+    },
+    "Quit": {
+      "comment": "Quits the menu bar app.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit"
+          }
+        }
+      }
+    },
     "Resets %@": {
       "comment": "Reset date. The argument is a short date such as 1 Dec.",
       "extractionState": "manual",
@@ -517,6 +601,18 @@
         }
       }
     },
+    "Waiting for browser sign-in…": {
+      "comment": "Shown while the loopback sign-in is in progress.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for browser sign-in…"
+          }
+        }
+      }
+    },
     "Open the browser again": {
       "comment": "Re-opens the loopback sign-in page.",
       "extractionState": "manual",
@@ -529,66 +625,6 @@
         }
       }
     },
-    "Refresh now": {
-      "comment": "Menu action that fetches usage immediately.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Refresh now"
-          }
-        }
-      }
-    },
-    "Launch at login": {
-      "comment": "Toggles launching the app when the user logs in.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Launch at login"
-          }
-        }
-      }
-    },
-    "Cancel": {
-      "comment": "Cancels the sign-in that is in progress.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel"
-          }
-        }
-      }
-    },
-    "Sign out": {
-      "comment": "Deletes the saved session and revokes its tokens.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign out"
-          }
-        }
-      }
-    },
-    "Sign in": {
-      "comment": "Starts browser sign-in.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in"
-          }
-        }
-      }
-    },
     "Save probe responses": {
       "comment": "Hidden Option-key action that writes redacted endpoint responses.",
       "extractionState": "manual",
@@ -597,18 +633,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save probe responses"
-          }
-        }
-      }
-    },
-    "Quit": {
-      "comment": "Quits the menu bar app.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quit"
           }
         }
       }

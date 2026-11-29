@@ -41,6 +41,7 @@ public struct TokenSet: Equatable, Sendable, CustomStringConvertible, CustomDebu
 
 public enum OAuthError: Error, Equatable {
     case rejected(status: Int, code: String?)
+    case missingClientID
     case noRefreshToken
     case badResponse
     case transport
@@ -59,8 +60,34 @@ public enum OAuthError: Error, Equatable {
             return status == 400 || status == 401
         case .noRefreshToken, .accessDenied, .expired:
             return true
-        case .badResponse, .transport, .timedOut, .stateMismatch, .cancelled:
+        case .missingClientID, .badResponse, .transport, .timedOut, .stateMismatch, .cancelled:
             return false
+        }
+    }
+
+    /// Status and error code only. Safe to write to the auth log.
+    public var safeLogDescription: String {
+        switch self {
+        case .rejected(let status, let code):
+            return "HTTP \(status) \(code ?? "unknown")"
+        case .missingClientID:
+            return "missing client id"
+        case .noRefreshToken:
+            return "no refresh token"
+        case .badResponse:
+            return "bad token response"
+        case .transport:
+            return "transport"
+        case .timedOut:
+            return "timed out"
+        case .accessDenied:
+            return "access denied"
+        case .expired:
+            return "expired"
+        case .stateMismatch:
+            return "state mismatch"
+        case .cancelled:
+            return "cancelled"
         }
     }
 }

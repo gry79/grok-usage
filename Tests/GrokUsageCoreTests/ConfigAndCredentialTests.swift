@@ -39,6 +39,30 @@ final class ConfigAndCredentialTests: XCTestCase {
         XCTAssertEqual(try mode(root.appendingPathComponent("config.json")), 0o600)
     }
 
+    func testOAuthClientIdFallsBackToBuiltInConstant() throws {
+        let missing = try XCTUnwrap(ConfigStore.parse(Data(#"{"pollIntervalSeconds":300}"#.utf8)))
+        XCTAssertNil(missing.oauthClientId)
+        XCTAssertEqual(missing.resolvedOAuthClientId, OAuthEndpoints.clientID)
+
+        let blank = try XCTUnwrap(ConfigStore.parse(Data(#"{"oauthClientId":"  "}"#.utf8)))
+        XCTAssertEqual(blank.resolvedOAuthClientId, OAuthEndpoints.clientID)
+
+        let override = try XCTUnwrap(ConfigStore.parse(Data(#"{"pollIntervalSeconds":120,"oauthClientId":"override-client"}"#.utf8)))
+        XCTAssertEqual(override.oauthClientId, "override-client")
+        XCTAssertEqual(override.resolvedOAuthClientId, "override-client")
+        XCTAssertEqual(override.pollIntervalSeconds, 120)
+    }
+
+    func testAuthLogScrubsSecrets() throws {
+        let url = root.appendingPathComponent("grok-usage.log")
+        AuthLog.append("callback code=secret-code refresh_token=secret-refresh", to: url)
+        let text = try String(contentsOf: url)
+        XCTAssertTrue(text.contains("callback"))
+        XCTAssertFalse(text.contains("secret-code"))
+        XCTAssertFalse(text.contains("secret-refresh"))
+        XCTAssertEqual(try mode(url), 0o600)
+    }
+
     func testCredentialPermissionsRedactionAndSymlinkRefusal() async throws {
         let file = root.appendingPathComponent("credentials.json")
         let store = CredentialStore(fileURL: file)

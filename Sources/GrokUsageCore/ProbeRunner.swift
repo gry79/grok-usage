@@ -21,6 +21,7 @@ public struct ProbeRunner {
         credentials: StoredCredentials?,
         client: any HTTPClient,
         directory: URL,
+        oauthClientID: String = OAuthEndpoints.clientID,
         now: Date = Date()
     ) async -> ProbeReport {
         guard var credentials, !credentials.accessToken.isEmpty else {
@@ -28,7 +29,7 @@ public struct ProbeRunner {
         }
         var updated: StoredCredentials?
         if credentials.needsRefresh(at: now), let refresh = credentials.refreshToken, !refresh.isEmpty {
-            let auth = XaiOAuthProvider(client: client)
+            let auth = XaiOAuthProvider(client: client, clientID: oauthClientID)
             if let tokens = try? await auth.refresh(refreshToken: refresh) {
                 credentials = tokens.stored(now: now, previous: credentials)
                 updated = credentials

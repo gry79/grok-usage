@@ -25,16 +25,12 @@ struct UsagePopoverView: View {
                 Text(L.tr("Refreshing…", comment: "Shown while a usage refresh is in flight."))
                     .font(.headline)
                     .usageForeground(GrokPalette.primary)
+            } else if model.signingIn {
+                signInProgress
             } else {
-                Text(L.tr("Sign in to see your Grok usage.", comment: "Empty state in the popover and menu bar."))
-                    .font(.headline)
-                    .usageForeground(GrokPalette.primary)
-                    .fixedSize(horizontal: false, vertical: true)
+                signedOutPrompt
             }
             statusLine
-            if model.signingIn {
-                signInProgress
-            }
         }
         .padding(16)
     }
@@ -120,6 +116,21 @@ struct UsagePopoverView: View {
         }
     }
 
+    private var signedOutPrompt: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(L.tr("Sign in to see your Grok usage.", comment: "Empty state in the popover and menu bar."))
+                .font(.headline)
+                .usageForeground(GrokPalette.primary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(L.tr("Sign in", comment: "Starts browser sign-in.")) {
+                model.signIn()
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     @ViewBuilder
     private var signInProgress: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -130,6 +141,7 @@ struct UsagePopoverView: View {
                 Text(verbatim: code)
                     .font(.system(size: 22, weight: .semibold, design: .monospaced))
                     .usageForeground(GrokPalette.primary)
+                    .textSelection(.enabled)
                 HStack {
                     Button(L.tr("Open verification page", comment: "Opens the device-code verification page.")) {
                         model.openDevicePage()
@@ -141,13 +153,18 @@ struct UsagePopoverView: View {
                     }
                 }
                 .buttonStyle(.borderless)
-            } else if model.browserURL != nil {
+            } else {
+                Text(L.tr("Waiting for browser sign-in…", comment: "Shown while the loopback sign-in is in progress."))
+                    .font(.headline)
+                    .usageForeground(GrokPalette.primary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Button(L.tr("Open the browser again", comment: "Re-opens the loopback sign-in page.")) {
                     model.openBrowserAgain()
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.bordered)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var actions: some View {

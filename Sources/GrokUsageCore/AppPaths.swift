@@ -12,6 +12,7 @@ public struct AppPaths: Equatable, Sendable {
     public var credentialsFile: URL { root.appendingPathComponent("credentials.json") }
     public var cacheFile: URL { root.appendingPathComponent("cache.json") }
     public var probeDirectory: URL { root.appendingPathComponent("probe", isDirectory: true) }
+    public var logFile: URL { root.appendingPathComponent("grok-usage.log") }
 
     public static func live(
         environment: [String: String] = ProcessInfo.processInfo.environment,

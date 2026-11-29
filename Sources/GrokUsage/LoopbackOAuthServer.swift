@@ -19,10 +19,13 @@ struct OAuthCallback: Equatable, Sendable {
 /// Listens on the registered loopback redirect (`127.0.0.1:56121/callback` by default).
 /// The port comes from `OAuthEndpoints` so there is one place to change it.
 enum LoopbackOAuthServer {
-    static func waitForCallback(timeout: TimeInterval = 180) async throws -> OAuthCallback {
+    static func waitForCallback(
+        timeout: TimeInterval = 180,
+        log: @escaping @Sendable (String) -> Void = { _ in }
+    ) async throws -> OAuthCallback {
         try await withThrowingTaskGroup(of: OAuthCallback.self) { group in
             group.addTask {
-                try await listen()
+                try await listen(log: log)
             }
             group.addTask {
                 try await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
@@ -36,22 +39,28 @@ enum LoopbackOAuthServer {
         }
     }
 
-    private static func listen() async throws -> OAuthCallback {
-        let port = UInt16(OAuthEndpoints.redirectPort)
-        guard let nwPort = NWEndpoint.Port(rawValue: port) else {
+    private static func listen(log: @escaping @Sendable (String) -> Void) async throws -> OAuthCallback {
+        let endpoint = "\(OAuthEndpoints.redirectHost):\(OAuthEndpoints.redirectPort)"
+        guard
+            let address = IPv4Address(OAuthEndpoints.redirectHost),
+            let nwPort = NWEndpoint.Port(rawValue: UInt16(OAuthEndpoints.redirectPort))
+        else {
+            log("Loopback listener failed to bind \(endpoint)")
             throw LoopbackOAuthError.bindFailed
         }
         let parameters = NWParameters.tcp
         parameters.allowLocalEndpointReuse = true
         parameters.requiredInterfaceType = .loopback
+        parameters.requiredLocalEndpoint = NWEndpoint.hostPort(host: .ipv4(address), port: nwPort)
         let listener: NWListener
         do {
-            listener = try NWListener(using: parameters, on: nwPort)
+            listener = try NWListener(using: parameters)
         } catch {
+            log("Loopback listener failed to bind \(endpoint)")
             throw LoopbackOAuthError.bindFailed
         }
 
-        let bridge = ConnectionBridge(listener: listener)
+        let bridge = ConnectionBridge(listener: listener, endpoint: endpoint, log: log)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 bridge.start(continuation)
@@ -97,12 +106,17 @@ private final class ResumeBox: @unchecked Sendable {
 
 private final class ConnectionBridge: @unchecked Sendable {
     private let box = ResumeBox()
+    private let endpoint: String
+    private let log: @Sendable (String) -> Void
     private var listener: NWListener?
     private var readers: [HTTPReader] = []
     private var lock = os_unfair_lock()
+    private var didLogReady = false
 
-    init(listener: NWListener) {
+    init(listener: NWListener, endpoint: String, log: @escaping @Sendable (String) -> Void) {
         self.listener = listener
+        self.endpoint = endpoint
+        self.log = log
     }
 
     func start(_ continuation: CheckedContinuation<OAuthCallback, Error>) {
@@ -110,7 +124,10 @@ private final class ConnectionBridge: @unchecked Sendable {
         listener?.stateUpdateHandler = { [weak self] state in
             guard let self else { return }
             switch state {
+            case .ready:
+                self.logReadyOnce()
             case .failed:
+                self.log("Loopback listener failed to bind \(self.endpoint)")
                 self.box.resume(throwing: LoopbackOAuthError.bindFailed)
             case .cancelled:
                 self.box.resume(throwing: CancellationError())
@@ -122,6 +139,16 @@ private final class ConnectionBridge: @unchecked Sendable {
             self?.accept(connection)
         }
         listener?.start(queue: .global(qos: .userInitiated))
+    }
+
+    private func logReadyOnce() {
+        os_unfair_lock_lock(&lock)
+        let shouldLog = !didLogReady
+        didLogReady = true
+        os_unfair_lock_unlock(&lock)
+        if shouldLog {
+            log("Loopback listener ready on \(endpoint)")
+        }
     }
 
     func cancel() {

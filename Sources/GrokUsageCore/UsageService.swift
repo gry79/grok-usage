@@ -30,10 +30,10 @@ public enum RefreshOutcome: Equatable, Sendable {
 /// `config.json` around every call.
 public actor UsageService {
     private let client: any HTTPClient
-    private let auth: XaiOAuthProvider
     private let credentials: CredentialStore
     private let cache: CacheStore
     private let clock: @Sendable () -> Date
+    private let oauthClientID: @Sendable () async -> String
     private var policy = AuthFailurePolicy()
     private var epoch = 0
 
@@ -41,13 +41,14 @@ public actor UsageService {
         client: any HTTPClient,
         credentials: CredentialStore,
         cache: CacheStore,
-        clock: @escaping @Sendable () -> Date = { Date() }
+        clock: @escaping @Sendable () -> Date = { Date() },
+        oauthClientID: @escaping @Sendable () async -> String = { OAuthEndpoints.clientID }
     ) {
         self.client = client
-        self.auth = XaiOAuthProvider(client: client)
         self.credentials = credentials
         self.cache = cache
         self.clock = clock
+        self.oauthClientID = oauthClientID
     }
 
     /// Bumps the generation so an in-flight refresh cannot write tokens after sign-out.
@@ -205,11 +206,18 @@ public actor UsageService {
         guard let refreshToken = current.refreshToken, !refreshToken.isEmpty else {
             throw OAuthError.noRefreshToken
         }
-        let tokens = try await auth.refresh(refreshToken: refreshToken)
+        let tokens = try await makeAuth().refresh(refreshToken: refreshToken)
         guard generation == epoch else { throw OAuthError.cancelled }
         let stored = tokens.stored(now: clock(), previous: current)
         try await credentials.save(stored)
         return stored
+    }
+
+    private func makeAuth() async -> XaiOAuthProvider {
+        let raw = await oauthClientID()
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let clientID = trimmed.isEmpty ? OAuthEndpoints.clientID : trimmed
+        return XaiOAuthProvider(client: client, clientID: clientID)
     }
 
     private func failAuth(_ generation: Int) async -> Bool {
@@ -226,7 +234,7 @@ public actor UsageService {
         switch error {
         case .timedOut: return .timedOut
         case .transport: return .transport
-        case .noRefreshToken, .rejected, .accessDenied, .expired: return .unauthorized
+        case .noRefreshToken, .rejected, .accessDenied, .expired, .missingClientID: return .unauthorized
         case .badResponse, .stateMismatch, .cancelled: return .transport
         }
     }

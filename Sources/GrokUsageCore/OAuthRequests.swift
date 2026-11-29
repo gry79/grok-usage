@@ -5,11 +5,11 @@ import FoundationNetworking
 
 /// Request builders for the xAI OIDC server. No client secret is sent.
 public enum OAuthRequests {
-    public static func authorizationURL(pkce: PKCE, state: String, nonce: String) -> URL {
+    public static func authorizationURL(clientID: String = OAuthEndpoints.clientID, pkce: PKCE, state: String, nonce: String) -> URL {
         var components = URLComponents(url: OAuthEndpoints.authorization, resolvingAgainstBaseURL: false)!
         components.queryItems = [
             URLQueryItem(name: "response_type", value: "code"),
-            URLQueryItem(name: "client_id", value: OAuthEndpoints.clientID),
+            URLQueryItem(name: "client_id", value: clientID),
             URLQueryItem(name: "redirect_uri", value: OAuthEndpoints.redirectURI),
             URLQueryItem(name: "scope", value: OAuthEndpoints.scope),
             URLQueryItem(name: "code_challenge", value: pkce.challenge),
@@ -21,43 +21,43 @@ public enum OAuthRequests {
         return components.url!
     }
 
-    public static func authorizationCodeToken(code: String, pkce: PKCE) -> URLRequest {
+    public static func authorizationCodeToken(clientID: String = OAuthEndpoints.clientID, code: String, pkce: PKCE) -> URLRequest {
         form(url: OAuthEndpoints.token, items: [
             ("grant_type", "authorization_code"),
             ("code", code),
             ("redirect_uri", OAuthEndpoints.redirectURI),
-            ("client_id", OAuthEndpoints.clientID),
+            ("client_id", clientID),
             ("code_verifier", pkce.verifier),
         ])
     }
 
-    public static func refresh(refreshToken: String) -> URLRequest {
+    public static func refresh(clientID: String = OAuthEndpoints.clientID, refreshToken: String) -> URLRequest {
         form(url: OAuthEndpoints.token, items: [
             ("grant_type", "refresh_token"),
             ("refresh_token", refreshToken),
-            ("client_id", OAuthEndpoints.clientID),
+            ("client_id", clientID),
         ])
     }
 
-    public static func deviceCode() -> URLRequest {
+    public static func deviceCode(clientID: String = OAuthEndpoints.clientID) -> URLRequest {
         form(url: OAuthEndpoints.deviceAuthorization, items: [
-            ("client_id", OAuthEndpoints.clientID),
+            ("client_id", clientID),
             ("scope", OAuthEndpoints.scope),
         ])
     }
 
-    public static func devicePoll(deviceCode: String) -> URLRequest {
+    public static func devicePoll(clientID: String = OAuthEndpoints.clientID, deviceCode: String) -> URLRequest {
         form(url: OAuthEndpoints.token, items: [
             ("grant_type", OAuthEndpoints.deviceCodeGrant),
             ("device_code", deviceCode),
-            ("client_id", OAuthEndpoints.clientID),
+            ("client_id", clientID),
         ])
     }
 
-    public static func revoke(token: String, hint: String?) -> URLRequest {
+    public static func revoke(clientID: String = OAuthEndpoints.clientID, token: String, hint: String?) -> URLRequest {
         var items = [
             ("token", token),
-            ("client_id", OAuthEndpoints.clientID),
+            ("client_id", clientID),
         ]
         if let hint, !hint.isEmpty {
             items.append(("token_type_hint", hint))

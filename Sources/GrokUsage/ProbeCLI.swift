@@ -22,10 +22,12 @@ enum ProbeCLI {
             )
             return 2
         }
+        let clientID = (try? await ConfigStore(paths: paths).load())?.resolvedOAuthClientId ?? OAuthEndpoints.clientID
         let report = await ProbeRunner.run(
             credentials: credentials,
             client: URLSessionHTTPClient(),
-            directory: paths.probeDirectory
+            directory: paths.probeDirectory,
+            oauthClientID: clientID
         )
         if let updated = report.updatedCredentials {
             try? await store.save(updated)

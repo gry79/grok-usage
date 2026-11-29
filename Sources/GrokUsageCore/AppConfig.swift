@@ -8,15 +8,24 @@ public struct AppConfig: Equatable, Sendable {
     public static let minimumPollIntervalSeconds = 60
 
     public var pollIntervalSeconds: Int
+    /// Optional override from `config.json`. `nil` means use `OAuthEndpoints.clientID`.
+    public var oauthClientId: String?
 
-    public init(pollIntervalSeconds: Int) {
+    public init(pollIntervalSeconds: Int, oauthClientId: String? = nil) {
         self.pollIntervalSeconds = Self.clamp(pollIntervalSeconds)
+        let trimmed = oauthClientId?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.oauthClientId = (trimmed?.isEmpty == false) ? trimmed : nil
     }
 
-    public static let `default` = AppConfig(pollIntervalSeconds: defaultPollIntervalSeconds)
+    public static let `default` = AppConfig(pollIntervalSeconds: defaultPollIntervalSeconds, oauthClientId: nil)
 
     public static func clamp(_ seconds: Int) -> Int {
         max(minimumPollIntervalSeconds, seconds)
+    }
+
+    /// Config override when present, otherwise the built-in public client id.
+    public var resolvedOAuthClientId: String {
+        oauthClientId ?? OAuthEndpoints.clientID
     }
 }
 
@@ -45,10 +54,16 @@ public actor ConfigStore {
 
     public static func parse(_ data: Data) -> AppConfig? {
         guard let root = JSONValues.object(from: data) else { return nil }
-        guard let raw = JSONValues.double(root["pollIntervalSeconds"]) else {
-            return .default
+        let seconds: Int
+        if let raw = JSONValues.double(root["pollIntervalSeconds"]) {
+            seconds = Int(raw.rounded())
+        } else {
+            seconds = AppConfig.defaultPollIntervalSeconds
         }
-        return AppConfig(pollIntervalSeconds: Int(raw.rounded()))
+        return AppConfig(
+            pollIntervalSeconds: seconds,
+            oauthClientId: JSONValues.string(root["oauthClientId"])
+        )
     }
 
     private func writeDefault() throws {

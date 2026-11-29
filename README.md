@@ -27,21 +27,25 @@ The popover is a dark rounded card:
 - A footer derived from the period type. `USAGE_PERIOD_TYPE_WEEKLY` becomes `Weekly included usage`. Monthly and daily types have their own labels. If the type is missing, the app infers weekly or monthly from the period length, otherwise it says `Included usage`.
 - The last successful update time, or an error line when the latest refresh failed. The last good snapshot stays on screen during a transient error.
 
-Menu actions, under the card:
+When you are signed out, the card has a **Sign in** button. That starts browser sign-in. While it is in progress the card says **Waiting for browser sign-in…** and offers **Cancel**. If the loopback port is busy or the browser does not return, the card switches to a device code, shows that code with **Copy code**, and opens the verification page.
+
+The same actions sit under the card, and a right-click (or Control-click) on the menu bar item opens them as a menu:
 
 - **Refresh now**
 - **Launch at login** (toggle, via `SMAppService.mainApp`)
 - **Sign in** or **Sign out**
 - **Quit**
 
-Hold the Option key to reveal **Save probe responses**.
+Hold the Option key to reveal **Save probe responses** in the popover.
 
 ## Login
 
 Sign-in is in the system browser.
 
 1. Authorization code + PKCE (`S256`) against `https://auth.x.ai/oauth2/authorize`, with `plan=generic`. Without that parameter, `accounts.x.ai` rejects the loopback flow. The redirect is `http://127.0.0.1:56121/callback`. The host, port, and path live in `OAuthEndpoints` so they can be changed in one place. This client id is registered for that exact redirect, so a random port is not used as a fallback.
-2. If the loopback port cannot be bound, or the browser does not return within three minutes, the app switches to the device-code grant (RFC 8628) at `https://auth.x.ai/oauth2/device/code`. It shows the user code and opens the verification page.
+2. If the loopback port cannot be bound, or the browser does not return within three minutes, the app switches to the device-code grant (RFC 8628) at `https://auth.x.ai/oauth2/device/code`. It shows the user code, a copy button, and opens the verification page.
+
+The client id above is the default. Set `oauthClientId` in `config.json` to override it. Leave the key out to keep the built-in value. Sign-in steps are appended to `~/.grok-usage/grok-usage.log` without tokens, authorization codes, or PKCE verifiers.
 
 Scopes match the Grok CLI device login: `openid profile email offline_access grok-cli:access api:access conversations:read conversations:write workspaces:read workspaces:write`.
 
@@ -71,9 +75,10 @@ Everything lives under `~/.grok-usage/` (override with `GROK_USAGE_HOME`). The d
 
 | Path | Purpose |
 | --- | --- |
-| `config.json` | `{"pollIntervalSeconds":300}`. Created with that default the first time it is missing. A corrupt file is left as-is and the default interval is used until it parses again. |
+| `config.json` | `{"pollIntervalSeconds":300}`. Created with that default the first time it is missing. Optional `oauthClientId` overrides the built-in public client id `b1a00492-073a-47ea-816f-4c329264a828`. A corrupt file is left as-is and the default interval is used until it parses again. |
 | `credentials.json` | Access token, refresh token, expiry. Not the Keychain, by choice. Not `~/.grok/auth.json`. |
 | `cache.json` | Last successful usage snapshot, shown immediately on the next launch. |
+| `grok-usage.log` | Auth steps. Tokens and authorization codes are not written. |
 | `probe/` | Redacted endpoint bodies from **Save probe responses** or `--probe`. |
 
 ## Probe

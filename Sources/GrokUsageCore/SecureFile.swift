@@ -148,6 +148,33 @@ public enum SecureFile {
         }
     }
 
+    /// Appends bytes. Creates the file as mode 0600 when it is missing.
+    public static func append(_ data: Data, to url: URL) throws {
+        try rejectGrokCLIAuth(url)
+        let directory = url.deletingLastPathComponent()
+        try ensureDirectory(directory)
+        try rejectSymlinkIfPresent(url)
+        let fd = posixOpen(url.path, O_CREAT | O_WRONLY | O_APPEND, mode_t(fileMode))
+        if fd < 0 {
+            throw SecureFileError.posix(errno)
+        }
+        do {
+            try writeAll(fd, data)
+            if posixFsync(fd) != 0 {
+                throw SecureFileError.posix(errno)
+            }
+            if posixClose(fd) != 0 {
+                throw SecureFileError.posix(errno)
+            }
+        } catch {
+            _ = posixClose(fd)
+            throw error
+        }
+        if posixChmod(url.path, mode_t(fileMode)) != 0 {
+            throw SecureFileError.posix(errno)
+        }
+    }
+
     public static func read(_ url: URL) throws -> Data {
         try rejectGrokCLIAuth(url)
         try rejectSymlinkIfPresent(url)

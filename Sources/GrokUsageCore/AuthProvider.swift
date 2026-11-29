@@ -14,36 +14,40 @@ public protocol AuthProvider: Sendable {
 
 public struct XaiOAuthProvider: AuthProvider, Sendable {
     public var client: any HTTPClient
+    public var clientID: String
     public var sleep: @Sendable (TimeInterval) async throws -> Void
 
     public init(
         client: any HTTPClient,
+        clientID: String = OAuthEndpoints.clientID,
         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { interval in
             let nanoseconds = UInt64(max(0, interval) * 1_000_000_000)
             try await Task.sleep(nanoseconds: nanoseconds)
         }
     ) {
         self.client = client
+        let trimmed = clientID.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.clientID = trimmed.isEmpty ? OAuthEndpoints.clientID : trimmed
         self.sleep = sleep
     }
 
     public func authorizationURL(pkce: PKCE, state: String, nonce: String) -> URL {
-        OAuthRequests.authorizationURL(pkce: pkce, state: state, nonce: nonce)
+        OAuthRequests.authorizationURL(clientID: clientID, pkce: pkce, state: state, nonce: nonce)
     }
 
     public func exchangeAuthorizationCode(_ code: String, pkce: PKCE) async throws -> TokenSet {
-        let result = try await send(OAuthRequests.authorizationCodeToken(code: code, pkce: pkce))
+        let result = try await send(OAuthRequests.authorizationCodeToken(clientID: clientID, code: code, pkce: pkce))
         return try TokenResponseParser.tokenSet(status: result.statusCode, body: result.body)
     }
 
     public func refresh(refreshToken: String) async throws -> TokenSet {
         guard !refreshToken.isEmpty else { throw OAuthError.noRefreshToken }
-        let result = try await send(OAuthRequests.refresh(refreshToken: refreshToken))
+        let result = try await send(OAuthRequests.refresh(clientID: clientID, refreshToken: refreshToken))
         return try TokenResponseParser.tokenSet(status: result.statusCode, body: result.body)
     }
 
     public func beginDeviceAuthorization(now: Date) async throws -> DeviceAuthorization {
-        let result = try await send(OAuthRequests.deviceCode())
+        let result = try await send(OAuthRequests.deviceCode(clientID: clientID))
         return try TokenResponseParser.deviceAuthorization(status: result.statusCode, body: result.body, now: now)
     }
 
@@ -65,7 +69,7 @@ public struct XaiOAuthProvider: AuthProvider, Sendable {
             if now() >= pending.expiresAt {
                 throw OAuthError.expired
             }
-            let result = try await send(OAuthRequests.devicePoll(deviceCode: pending.deviceCode))
+            let result = try await send(OAuthRequests.devicePoll(clientID: clientID, deviceCode: pending.deviceCode))
             switch TokenResponseParser.devicePoll(status: result.statusCode, body: result.body) {
             case .pending:
                 continue
@@ -94,7 +98,7 @@ public struct XaiOAuthProvider: AuthProvider, Sendable {
     }
 
     private func revokeToken(_ token: String, hint: String) async {
-        _ = try? await send(OAuthRequests.revoke(token: token, hint: hint))
+        _ = try? await send(OAuthRequests.revoke(clientID: clientID, token: token, hint: hint))
     }
 
     private func send(_ request: URLRequest) async throws -> HTTPResult {

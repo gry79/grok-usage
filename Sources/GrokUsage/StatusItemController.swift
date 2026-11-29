@@ -19,6 +19,7 @@ final class StatusItemController: NSObject {
     private let popover: NSPopover
     private let callbacks = ControllerBox()
     private var observers: [Any] = []
+    private var outsideClickMonitor: Any?
     private var cancellable: AnyCancellable?
 
     /// The model is built by the caller on the main actor. A default argument
@@ -37,9 +38,9 @@ final class StatusItemController: NSObject {
         let host = NSHostingController(rootView: UsagePopoverView(model: model))
         host.view.wantsLayer = true
         popover.contentViewController = host
-        popover.behavior = .transient
+        popover.behavior = .applicationDefined
         popover.appearance = NSAppearance(named: .darkAqua)
-        popover.contentSize = NSSize(width: 320, height: 360)
+        popover.contentSize = NSSize(width: 320, height: 320)
 
         if let button = statusItem.button {
             let image = StatusIcon.image()
@@ -77,6 +78,7 @@ final class StatusItemController: NSObject {
             // objectWillChange runs before the new values are visible.
             Task { @MainActor in
                 box.controller?.applyStatus()
+                box.controller?.resizePopover()
             }
         }
 
@@ -88,11 +90,20 @@ final class StatusItemController: NSObject {
     }
 
     @objc private func togglePopover(_ sender: Any?) {
-        guard let button = statusItem.button else { return }
-        if popover.isShown {
-            popover.performClose(sender)
+        let event = NSApp.currentEvent
+        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
+            showContextMenu()
             return
         }
+        guard let button = statusItem.button else { return }
+        if popover.isShown {
+            closePopover()
+            return
+        }
+        showPopover(relativeTo: button)
+    }
+
+    private func showPopover(relativeTo button: NSStatusBarButton) {
         model.optionHeld = NSEvent.modifierFlags.contains(.option)
         model.launchAtLogin = LaunchAtLogin.isEnabled
         if #available(macOS 14.0, *) {
@@ -100,8 +111,94 @@ final class StatusItemController: NSObject {
         } else {
             NSApp.activate(ignoringOtherApps: true)
         }
+        // Stay open when the system browser becomes active during sign-in.
+        popover.behavior = .applicationDefined
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         resizePopover()
+        installOutsideClickMonitor()
+    }
+
+    private func closePopover() {
+        popover.performClose(nil)
+        removeOutsideClickMonitor()
+    }
+
+    private func installOutsideClickMonitor() {
+        guard outsideClickMonitor == nil else { return }
+        let box = callbacks
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { _ in
+            MainActor.assumeIsolated {
+                box.controller?.closePopoverIfIdle()
+            }
+        }
+    }
+
+    private func removeOutsideClickMonitor() {
+        if let outsideClickMonitor {
+            NSEvent.removeMonitor(outsideClickMonitor)
+        }
+        outsideClickMonitor = nil
+    }
+
+    fileprivate func closePopoverIfIdle() {
+        guard popover.isShown, !model.signingIn else { return }
+        closePopover()
+    }
+
+    private func showContextMenu() {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        if model.signingIn {
+            menu.addItem(menuItem(L.tr("Cancel", comment: "Cancels the sign-in that is in progress."), action: #selector(cancelSignInFromMenu(_:))))
+        } else if model.isSignedIn {
+            menu.addItem(menuItem(L.tr("Sign out", comment: "Deletes the saved session and revokes its tokens."), action: #selector(signOutFromMenu(_:))))
+        } else {
+            menu.addItem(menuItem(L.tr("Sign in", comment: "Starts browser sign-in."), action: #selector(signInFromMenu(_:))))
+        }
+        menu.addItem(menuItem(L.tr("Refresh now", comment: "Menu action that fetches usage immediately."), action: #selector(refreshFromMenu(_:))))
+        let launch = menuItem(L.tr("Launch at login", comment: "Toggles launching the app when the user logs in."), action: #selector(toggleLaunchFromMenu(_:)))
+        launch.state = model.launchAtLogin ? .on : .off
+        menu.addItem(launch)
+        menu.addItem(.separator())
+        menu.addItem(menuItem(L.tr("Quit", comment: "Quits the menu bar app."), action: #selector(quitFromMenu(_:))))
+        statusItem.menu = menu
+        statusItem.button?.performClick(nil)
+        statusItem.menu = nil
+    }
+
+    private func menuItem(_ title: String, action: Selector) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        item.target = self
+        return item
+    }
+
+    @objc private func signInFromMenu(_ sender: Any?) {
+        if let button = statusItem.button {
+            showPopover(relativeTo: button)
+        }
+        model.signIn()
+    }
+
+    @objc private func signOutFromMenu(_ sender: Any?) {
+        model.signOut()
+    }
+
+    @objc private func cancelSignInFromMenu(_ sender: Any?) {
+        model.cancelSignIn()
+    }
+
+    @objc private func refreshFromMenu(_ sender: Any?) {
+        Task { @MainActor in
+            await model.refresh()
+        }
+    }
+
+    @objc private func toggleLaunchFromMenu(_ sender: Any?) {
+        model.toggleLaunchAtLogin()
+    }
+
+    @objc private func quitFromMenu(_ sender: Any?) {
+        model.quit()
     }
 
     fileprivate func applyStatus() {
@@ -129,13 +226,17 @@ final class StatusItemController: NSObject {
         }
     }
 
-    private func resizePopover() {
-        guard let host = popover.contentViewController else { return }
-        host.view.frame.size.width = 320
-        host.view.layoutSubtreeIfNeeded()
-        let fitted = host.view.fittingSize.height
-        let height = fitted > 120 ? fitted : 360
-        popover.contentSize = NSSize(width: 320, height: min(height, 640))
+    fileprivate func resizePopover() {
+        let height: CGFloat
+        if model.signingIn {
+            height = model.deviceCode == nil ? 280 : 340
+        } else if model.snapshot != nil {
+            height = 460
+        } else {
+            height = 300
+        }
+        popover.contentSize = NSSize(width: 320, height: height)
+        popover.contentViewController?.view.frame.size = popover.contentSize
     }
 }
 
