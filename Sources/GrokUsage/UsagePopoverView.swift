@@ -2,6 +2,7 @@
 import GrokUsageCore
 import SwiftUI
 
+@MainActor
 struct UsagePopoverView: View {
     @ObservedObject var model: UsageModel
 
@@ -23,11 +24,11 @@ struct UsagePopoverView: View {
             } else if model.isSignedIn {
                 Text(L.tr("Refreshing…", comment: "Shown while a usage refresh is in flight."))
                     .font(.headline)
-                    .foregroundStyle(GrokPalette.primary)
+                    .usageForeground(GrokPalette.primary)
             } else {
                 Text(L.tr("Sign in to see your Grok usage.", comment: "Empty state in the popover and menu bar."))
                     .font(.headline)
-                    .foregroundStyle(GrokPalette.primary)
+                    .usageForeground(GrokPalette.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             statusLine
@@ -43,7 +44,7 @@ struct UsagePopoverView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(snapshot.planName ?? L.tr("Grok", comment: "Accessibility label for the menu bar mark."))
                     .font(.headline)
-                    .foregroundStyle(GrokPalette.primary)
+                    .usageForeground(GrokPalette.primary)
                 Spacer(minLength: 8)
                 if let renews = snapshot.renewsAt {
                     Text(L.format(
@@ -52,14 +53,14 @@ struct UsagePopoverView: View {
                         UsageDateFormat.renews(renews)
                     ))
                     .font(.subheadline)
-                    .foregroundStyle(GrokPalette.secondary)
+                    .usageForeground(GrokPalette.secondary)
                     .multilineTextAlignment(.trailing)
                 }
             }
             HStack(alignment: .firstTextBaseline) {
                 Text(PercentText.used(snapshot.usedPercent))
                     .font(.system(size: 28, weight: .semibold))
-                    .foregroundStyle(GrokPalette.primary)
+                    .usageForeground(GrokPalette.primary)
                 Spacer(minLength: 8)
                 if let resets = snapshot.periodEnd {
                     Text(L.format(
@@ -68,14 +69,14 @@ struct UsagePopoverView: View {
                         UsageDateFormat.resets(resets)
                     ))
                     .font(.subheadline)
-                    .foregroundStyle(GrokPalette.secondary)
+                    .usageForeground(GrokPalette.secondary)
                 }
             }
             UsageBar(snapshot: snapshot)
             legend(snapshot)
             Text(PeriodText.footer(snapshot.periodKind))
                 .font(.footnote)
-                .foregroundStyle(GrokPalette.secondary)
+                .usageForeground(GrokPalette.secondary)
         }
     }
 
@@ -88,9 +89,9 @@ struct UsagePopoverView: View {
                         .fill(GrokPalette.color(for: share.kind))
                         .frame(width: 7, height: 7)
                     Text(ProductText.label(share))
-                        .foregroundStyle(GrokPalette.secondary)
+                        .usageForeground(GrokPalette.secondary)
                     Text(PercentText.menu(share.usagePercent))
-                        .foregroundStyle(GrokPalette.primary)
+                        .usageForeground(GrokPalette.primary)
                 }
                 .font(.caption)
             }
@@ -102,12 +103,12 @@ struct UsagePopoverView: View {
         if let banner = model.banner {
             Text(banner)
                 .font(.caption)
-                .foregroundStyle(GrokPalette.error)
+                .usageForeground(GrokPalette.error)
                 .fixedSize(horizontal: false, vertical: true)
         } else if model.isRefreshing {
             Text(L.tr("Refreshing…", comment: "Shown while a usage refresh is in flight."))
                 .font(.caption)
-                .foregroundStyle(GrokPalette.secondary)
+                .usageForeground(GrokPalette.secondary)
         } else if let fetched = model.snapshot?.fetchedAt {
             Text(L.format(
                 "Updated %@",
@@ -115,7 +116,7 @@ struct UsagePopoverView: View {
                 UsageDateFormat.clockTime(fetched)
             ))
             .font(.caption)
-            .foregroundStyle(GrokPalette.secondary)
+            .usageForeground(GrokPalette.secondary)
         }
     }
 
@@ -125,10 +126,10 @@ struct UsagePopoverView: View {
             if let code = model.deviceCode {
                 Text(L.tr("Enter this code", comment: "Label above the device-code user code."))
                     .font(.caption)
-                    .foregroundStyle(GrokPalette.secondary)
+                    .usageForeground(GrokPalette.secondary)
                 Text(verbatim: code)
                     .font(.system(size: 22, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(GrokPalette.primary)
+                    .usageForeground(GrokPalette.primary)
                 HStack {
                     Button(L.tr("Open verification page", comment: "Opens the device-code verification page.")) {
                         model.openDevicePage()
@@ -182,7 +183,7 @@ struct UsagePopoverView: View {
         .padding(.vertical, 6)
     }
 
-    private func actionRow(_ title: String, checked: Bool = false, action: @escaping () -> Void) -> some View {
+    private func actionRow(_ title: String, checked: Bool = false, action: @escaping @MainActor () -> Void) -> some View {
         Button(action: action) {
             HStack {
                 Text(title)
@@ -192,7 +193,7 @@ struct UsagePopoverView: View {
                 }
             }
             .font(.body)
-            .foregroundStyle(GrokPalette.primary)
+            .usageForeground(GrokPalette.primary)
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
             .contentShape(Rectangle())
@@ -233,6 +234,18 @@ private struct UsageBar: View {
     private func width(_ fraction: Double, total: CGFloat) -> CGFloat {
         let clamped = min(max(fraction, 0), 1)
         return max(0, total * clamped)
+    }
+}
+
+private extension View {
+    /// `foregroundStyle` is macOS 14. The deployment target is macOS 13.
+    @ViewBuilder
+    func usageForeground(_ color: Color) -> some View {
+        if #available(macOS 14.0, *) {
+            foregroundStyle(color)
+        } else {
+            foregroundColor(color)
+        }
     }
 }
 

@@ -2,6 +2,7 @@
 import Foundation
 import GrokUsageCore
 import Network
+import os
 
 enum LoopbackOAuthError: Error {
     case bindFailed
@@ -10,7 +11,7 @@ enum LoopbackOAuthError: Error {
     case missingCode
 }
 
-struct OAuthCallback: Equatable {
+struct OAuthCallback: Equatable, Sendable {
     var code: String
     var state: String
 }
@@ -49,39 +50,30 @@ enum LoopbackOAuthServer {
         } catch {
             throw LoopbackOAuthError.bindFailed
         }
+
+        let bridge = ConnectionBridge(listener: listener)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                let box = ResumeBox(continuation)
-                let bridge = ConnectionBridge(box: box, listener: listener)
-                listener.stateUpdateHandler = { state in
-                    switch state {
-                    case .failed:
-                        box.resume(throwing: LoopbackOAuthError.bindFailed)
-                    case .cancelled:
-                        box.resume(throwing: CancellationError())
-                    default:
-                        break
-                    }
-                }
-                listener.newConnectionHandler = { connection in
-                    bridge.accept(connection)
-                }
-                listener.start(queue: .global(qos: .userInitiated))
-                bridge.retainListener(listener)
+                bridge.start(continuation)
             }
         } onCancel: {
-            listener.cancel()
+            bridge.cancel()
         }
     }
 }
 
+/// Network callbacks are `@Sendable` and run off the main actor. This box is the
+/// only object they capture. `os_unfair_lock` stays legal in those callbacks;
+/// `NSLock` is unavailable once a function is reachable from an async context.
 private final class ResumeBox: @unchecked Sendable {
-    private let lock = NSLock()
+    private var lock = os_unfair_lock()
     private var continuation: CheckedContinuation<OAuthCallback, Error>?
     private var resumed = false
 
-    init(_ continuation: CheckedContinuation<OAuthCallback, Error>) {
+    func arm(_ continuation: CheckedContinuation<OAuthCallback, Error>) {
+        os_unfair_lock_lock(&lock)
         self.continuation = continuation
+        os_unfair_lock_unlock(&lock)
     }
 
     func resume(returning value: OAuthCallback) {
@@ -93,8 +85,8 @@ private final class ResumeBox: @unchecked Sendable {
     }
 
     private func take() -> CheckedContinuation<OAuthCallback, Error>? {
-        lock.lock()
-        defer { lock.unlock() }
+        os_unfair_lock_lock(&lock)
+        defer { os_unfair_lock_unlock(&lock) }
         guard !resumed else { return nil }
         resumed = true
         let continuation = self.continuation
@@ -104,33 +96,88 @@ private final class ResumeBox: @unchecked Sendable {
 }
 
 private final class ConnectionBridge: @unchecked Sendable {
-    private let box: ResumeBox
+    private let box = ResumeBox()
     private var listener: NWListener?
+    private var readers: [HTTPReader] = []
+    private var lock = os_unfair_lock()
 
-    init(box: ResumeBox, listener: NWListener) {
-        self.box = box
+    init(listener: NWListener) {
         self.listener = listener
     }
 
-    func retainListener(_ listener: NWListener) {
-        self.listener = listener
-    }
-
-    func accept(_ connection: NWConnection) {
-        connection.start(queue: .global(qos: .userInitiated))
-        var buffer = Data()
-        func receive() {
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 8_192) { data, _, isComplete, _ in
-                if let data { buffer.append(data) }
-                let headerEnded = buffer.range(of: Data("\r\n\r\n".utf8)) != nil
-                if headerEnded || isComplete || buffer.count >= 8_192 {
-                    self.handle(buffer, connection: connection)
-                } else {
-                    receive()
-                }
+    func start(_ continuation: CheckedContinuation<OAuthCallback, Error>) {
+        box.arm(continuation)
+        listener?.stateUpdateHandler = { [weak self] state in
+            guard let self else { return }
+            switch state {
+            case .failed:
+                self.box.resume(throwing: LoopbackOAuthError.bindFailed)
+            case .cancelled:
+                self.box.resume(throwing: CancellationError())
+            default:
+                break
             }
         }
-        receive()
+        listener?.newConnectionHandler = { [weak self] connection in
+            self?.accept(connection)
+        }
+        listener?.start(queue: .global(qos: .userInitiated))
+    }
+
+    func cancel() {
+        let current = takeListener()
+        current?.cancel()
+    }
+
+    private func accept(_ connection: NWConnection) {
+        let reader = HTTPReader(box: box) { [weak self] in
+            self?.cancel()
+        }
+        os_unfair_lock_lock(&lock)
+        readers.append(reader)
+        os_unfair_lock_unlock(&lock)
+        reader.start(connection)
+    }
+
+    private func takeListener() -> NWListener? {
+        os_unfair_lock_lock(&lock)
+        let current = listener
+        listener = nil
+        os_unfair_lock_unlock(&lock)
+        return current
+    }
+}
+
+/// One browser connection. The receive buffer lives on this class so the
+/// `@Sendable` Network callback does not mutate a captured local variable.
+private final class HTTPReader: @unchecked Sendable {
+    private let box: ResumeBox
+    private let onTerminal: @Sendable () -> Void
+    private var buffer = Data()
+
+    init(box: ResumeBox, onTerminal: @escaping @Sendable () -> Void) {
+        self.box = box
+        self.onTerminal = onTerminal
+    }
+
+    func start(_ connection: NWConnection) {
+        connection.start(queue: .global(qos: .userInitiated))
+        receive(connection)
+    }
+
+    private func receive(_ connection: NWConnection) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 8_192) { [weak self] data, _, isComplete, _ in
+            guard let self else { return }
+            if let data {
+                self.buffer.append(data)
+            }
+            let headerEnded = self.buffer.range(of: Data("\r\n\r\n".utf8)) != nil
+            if headerEnded || isComplete || self.buffer.count >= 8_192 {
+                self.handle(self.buffer, connection: connection)
+            } else {
+                self.receive(connection)
+            }
+        }
     }
 
     private func handle(_ buffer: Data, connection: NWConnection) {
@@ -146,7 +193,7 @@ private final class ConnectionBridge: @unchecked Sendable {
         if error == "access_denied" {
             send(connection, status: 200, body: Self.page("Sign-in was not completed. You can close this window."))
             box.resume(throwing: LoopbackOAuthError.accessDenied)
-            listener = nil
+            onTerminal()
             return
         }
         let code = items.first { $0.name == "code" }?.value ?? ""
@@ -154,12 +201,12 @@ private final class ConnectionBridge: @unchecked Sendable {
         guard !code.isEmpty, !state.isEmpty else {
             send(connection, status: 400, body: Self.page("Sign-in was not completed. You can close this window."))
             box.resume(throwing: LoopbackOAuthError.missingCode)
-            listener = nil
+            onTerminal()
             return
         }
         send(connection, status: 200, body: Self.page("Signed in. You can close this window and return to Grok Usage."))
         box.resume(returning: OAuthCallback(code: code, state: state))
-        listener = nil
+        onTerminal()
     }
 
     private func send(_ connection: NWConnection, status: Int, body: String) {

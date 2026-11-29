@@ -93,7 +93,7 @@ final class UsageModel: ObservableObject {
         deviceCode = nil
         deviceURL = nil
         codeCopied = false
-        loginTask = Task { [weak self] in
+        loginTask = Task { @MainActor [weak self] in
             await self?.runSignIn()
         }
     }
@@ -117,7 +117,7 @@ final class UsageModel: ObservableObject {
         browserURL = nil
         deviceCode = nil
         deviceURL = nil
-        Task { [weak self] in
+        Task { @MainActor [weak self] in
             guard let self else { return }
             let existing = try? await self.credentials.load()
             await self.service.invalidate()
@@ -186,7 +186,9 @@ final class UsageModel: ObservableObject {
         let url = auth.authorizationURL(pkce: pkce, state: state, nonce: nonce)
         browserURL = url
         banner = L.tr("Waiting for the browser…", comment: "Shown while the loopback sign-in is in progress.")
-        let callbackTask = Task { try await LoopbackOAuthServer.waitForCallback() }
+        let callbackTask = Task { @MainActor in
+            try await LoopbackOAuthServer.waitForCallback()
+        }
         try? await Task.sleep(nanoseconds: 200_000_000)
         if Task.isCancelled {
             callbackTask.cancel()
@@ -345,7 +347,7 @@ final class RefreshScheduler {
 
     private func restart() {
         task?.cancel()
-        task = Task { [weak self] in
+        task = Task { @MainActor [weak self] in
             guard let self else { return }
             while !Task.isCancelled {
                 await self.model.refresh()

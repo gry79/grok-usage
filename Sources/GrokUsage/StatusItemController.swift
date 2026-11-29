@@ -4,19 +4,33 @@ import Combine
 import GrokUsageCore
 import SwiftUI
 
+/// Holds a weak controller so notification, event, and Combine callbacks can hop
+/// back to the main actor. Those callbacks are `@Sendable` and cannot capture
+/// the main-actor controller directly.
+private final class ControllerBox: @unchecked Sendable {
+    weak var controller: StatusItemController?
+}
+
 @MainActor
 final class StatusItemController: NSObject {
     private let model: UsageModel
     private let scheduler: RefreshScheduler
-    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let popover = NSPopover()
+    private let statusItem: NSStatusItem
+    private let popover: NSPopover
+    private let callbacks = ControllerBox()
     private var observers: [Any] = []
     private var cancellable: AnyCancellable?
 
-    init(model: UsageModel = UsageModel()) {
+    /// The model is built by the caller on the main actor. A default argument
+    /// would be type-checked in a nonisolated context and cannot call this
+    /// main-actor initializer.
+    init(model: UsageModel) {
         self.model = model
         self.scheduler = RefreshScheduler(model: model)
+        self.popover = NSPopover()
+        self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         super.init()
+        callbacks.controller = self
     }
 
     func start() {
@@ -38,27 +52,31 @@ final class StatusItemController: NSObject {
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
 
+        let box = callbacks
         let workspace = NSWorkspace.shared.notificationCenter
         observers.append(workspace.addObserver(
             forName: NSWorkspace.didWakeNotification,
             object: nil,
             queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                self?.scheduler.refreshNow()
+        ) { _ in
+            MainActor.assumeIsolated {
+                box.controller?.scheduler.refreshNow()
             }
         })
-        observers.append(NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+        if let monitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged, handler: { event in
             let held = event.modifierFlags.contains(.option)
-            Task { @MainActor in
-                self?.model.optionHeld = held
+            MainActor.assumeIsolated {
+                box.controller?.model.optionHeld = held
             }
             return event
-        } as Any)
+        }) {
+            observers.append(monitor)
+        }
 
-        cancellable = model.objectWillChange.sink { [weak self] _ in
+        cancellable = model.objectWillChange.sink { _ in
+            // objectWillChange runs before the new values are visible.
             Task { @MainActor in
-                self?.applyStatus()
+                box.controller?.applyStatus()
             }
         }
 
@@ -86,7 +104,7 @@ final class StatusItemController: NSObject {
         resizePopover()
     }
 
-    private func applyStatus() {
+    fileprivate func applyStatus() {
         guard let button = statusItem.button else { return }
         if let snapshot = model.snapshot {
             button.title = " " + PercentText.menu(snapshot.usedPercent)
@@ -121,6 +139,7 @@ final class StatusItemController: NSObject {
     }
 }
 
+@MainActor
 enum StatusIcon {
     static func image() -> NSImage {
         let candidates = [

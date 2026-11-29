@@ -3,9 +3,10 @@ import AppKit
 
 @MainActor
 enum MenuBarApp {
-    private static let delegate = AppDelegate()
-
     static func start() {
+        // `app.run()` does not return. The delegate stays alive as a local
+        // for that whole call. `NSApplication.delegate` does not retain it.
+        let delegate = AppDelegate()
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
         app.delegate = delegate
@@ -19,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        let controller = StatusItemController()
+        let controller = StatusItemController(model: UsageModel(paths: .live()))
         self.controller = controller
         controller.start()
     }
