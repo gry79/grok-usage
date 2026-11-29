@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#343436"/>
+      <stop offset="42%" stop-color="#232325"/>
+      <stop offset="100%" stop-color="#141416"/>
+    </linearGradient>
+    <radialGradient id="sheen" cx="50%" cy="16%" r="75%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Opaque edge to edge. The system squircle mask clips this; do not inset it. -->
+  <rect width="1024" height="1024" fill="url(#face)"/>
+  <rect width="1024" height="1024" fill="url(#sheen)"/>
+</svg>

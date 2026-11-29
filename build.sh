@@ -54,6 +54,48 @@ if [[ -n "${VERSION:-}" ]]; then
   echo "Version ${short} (${build})"
 fi
 
+compile_icon_composer() {
+  local resources="$APP/Contents/Resources"
+  if ! xcrun --find actool >/dev/null 2>&1; then
+    echo "warning: actool was not found. The app will use AppIcon.icns." >&2
+    return 0
+  fi
+  local xcode_major
+  xcode_major="$(xcodebuild -version 2>/dev/null | awk 'NR==1 { print $2 }' | cut -d. -f1 || true)"
+  if [[ -z "${xcode_major}" || "${xcode_major}" -lt 26 ]]; then
+    echo "warning: compiling App/AppIcon.icon needs Xcode 26 or newer. The app will use AppIcon.icns." >&2
+    return 0
+  fi
+  local partial
+  partial="$(mktemp)"
+  xcrun actool "App/AppIcon.icon" \
+    --compile "$resources" \
+    --app-icon AppIcon \
+    --enable-on-demand-resources NO \
+    --development-region en \
+    --target-device mac \
+    --platform macosx \
+    --minimum-deployment-target 14.0 \
+    --output-partial-info-plist "$partial"
+  rm -f "$partial"
+  if [[ ! -f "$resources/Assets.car" ]]; then
+    echo "actool did not write ${resources}/Assets.car." >&2
+    exit 1
+  fi
+  if /usr/libexec/PlistBuddy -c "Print :CFBundleIconName" "$APP/Contents/Info.plist" >/dev/null 2>&1; then
+    /usr/libexec/PlistBuddy -c "Set :CFBundleIconName AppIcon" "$APP/Contents/Info.plist"
+  else
+    /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string AppIcon" "$APP/Contents/Info.plist"
+  fi
+  echo "Compiled App/AppIcon.icon into Assets.car"
+}
+
+compile_icon_composer
+if [[ "${REQUIRE_ACTOOL:-}" == "1" && ! -f "$APP/Contents/Resources/Assets.car" ]]; then
+  echo "REQUIRE_ACTOOL=1 but Assets.car was not produced." >&2
+  exit 1
+fi
+
 codesign --force --sign - "$APP"
 echo "Built $APP (ad-hoc signature)"
 echo "Install with: cp -R \"$APP\" /Applications/"

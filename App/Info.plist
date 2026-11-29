@@ -10,6 +10,8 @@
 	<string>GrokUsage</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.gry79.grok-usage</string>
 	<key>CFBundleInfoDictionaryVersion</key>

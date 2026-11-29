@@ -1,0 +1,32 @@
+{
+  "fill" : {
+    "linear-gradient" : [
+      "srgb:0.20392,0.20392,0.21176,1.00000",
+      "srgb:0.07843,0.07843,0.08627,1.00000"
+    ]
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "glass" : false,
+          "hidden" : false,
+          "image-name" : "background.svg",
+          "name" : "Background"
+        },
+        {
+          "glass" : false,
+          "hidden" : false,
+          "image-name" : "foreground.svg",
+          "name" : "Foreground"
+        }
+      ],
+      "name" : "Grok Usage"
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : [
+      "macOS"
+    ]
+  }
+}

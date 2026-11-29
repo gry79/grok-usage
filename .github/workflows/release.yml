@@ -28,6 +28,16 @@ jobs:
         with:
           xcode-version: latest-stable
 
+      - name: Require Xcode 26 for Icon Composer
+        run: |
+          xcodebuild -version
+          xcrun --find actool
+          major="$(xcodebuild -version | awk 'NR==1 { print $2 }' | cut -d. -f1)"
+          if [[ "$major" -lt 26 ]]; then
+            echo "actool needs Xcode 26 or newer to compile .icon files (found ${major})." >&2
+            exit 1
+          fi
+
       - name: Resolve the version
         id: version
         env:
@@ -50,7 +60,7 @@ jobs:
           echo "Releasing ${tag}"
 
       - name: Build
-        run: ./build.sh
+        run: REQUIRE_ACTOOL=1 ./build.sh
 
       - name: Sign the app when a Developer ID certificate is configured
         env:
