@@ -1,0 +1,5 @@
+# actionlint 1.7 does not know the macos-26 GitHub-hosted label yet.
+# macos-26 is the current GA macOS runner (also the image behind macos-latest).
+self-hosted-runner:
+  labels:
+    - macos-26

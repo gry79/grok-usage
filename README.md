@@ -1,5 +1,7 @@
 # Grok Usage
 
+[![CI](https://github.com/gry79/grok-usage/actions/workflows/ci.yml/badge.svg)](https://github.com/gry79/grok-usage/actions/workflows/ci.yml)
+
 A small macOS menu bar app that shows the signed-in account's Grok subscription usage, as a percent, and when that allowance resets.
 
 It is an accessory app: no Dock icon, only a menu bar item. The item shows a monochrome mark and the current usage percent. Clicking it opens a dark detail card modelled on the grok.com usage dashboard.
@@ -78,6 +80,31 @@ Everything lives under `~/.grok-usage/` (override with `GROK_USAGE_HOME`). The d
 | `cache.json` | Last successful usage snapshot, shown immediately on the next launch. |
 | `grok-usage.log` | Auth steps. Tokens and authorization codes are not written. |
 
+## Download and install
+
+Download the latest DMG from the [Releases](https://github.com/gry79/grok-usage/releases) page. Open it and drag **Grok Usage** onto the Applications folder.
+
+A release built without a Developer ID certificate is ad-hoc signed. macOS quarantines that download. The first time you open it, use one of these:
+
+- Right-click the app and choose **Open**, then confirm.
+- **System Settings → Privacy & Security → Open Anyway**.
+- Clear the quarantine flag:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Grok Usage.app"
+```
+
+A notarized release, when the signing secrets below are configured, opens without those steps. The app still has no Dock icon. It appears in the menu bar.
+
+Check the download if you want to:
+
+```bash
+cd ~/Downloads
+shasum -a 256 -c GrokUsage-1.0.0.dmg.sha256
+```
+
+The checksum file is attached to the same release. Replace the file name with the version you downloaded.
+
 ## Build and install
 
 Requirements: macOS 14 or later, and the Swift command-line tools (`xcode-select --install`). No third-party packages.
@@ -89,6 +116,8 @@ cd grok-usage
 ```
 
 `build.sh` runs `swift build -c release`, assembles `build/Grok Usage.app` (Info.plist with `LSUIElement` and `CFBundleIconFile`, the English string catalog compiled to `en.lproj/Localizable.strings`, the menu bar PDF, and `AppIcon.icns`), and ad-hoc signs the bundle. It does not regenerate the icon. The committed `.icns` is copied as-is.
+
+`VERSION=v1.2.3 ./build.sh` writes that version into the built app (`CFBundleShortVersionString` `1.2.3`, and `CFBundleVersion` derived as period-separated integers). The source `App/Info.plist` stays at `1.0.0`. `./scripts/make_dmg.sh` then packs `dist/GrokUsage-1.2.3.dmg` with an Applications symlink and a `.sha256` file. That script needs `hdiutil`, so it runs on a Mac.
 
 Install and open:
 
@@ -106,6 +135,41 @@ Tests, including on a non-Mac:
 ```bash
 swift test
 ```
+
+Pull requests and pushes to `main` run `swift build` and `swift test` on a `macos-26` runner. The workflow selects the latest stable Xcode on that image.
+
+## Releasing
+
+After the change is on `main`, tag it and push the tag. The tag must start with `v`.
+
+```bash
+git checkout main
+git pull
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+That runs the Release workflow: `./build.sh` with `VERSION` set from the tag, an ad-hoc signature, `scripts/make_dmg.sh`, and a GitHub Release whose notes are generated from the commits. The DMG and its SHA-256 file are attached. You can also start the workflow from the Actions tab and pass the same tag.
+
+The DMG is ad-hoc signed unless these repository secrets are all set. They are not stored in the repo.
+
+| Secret | Purpose |
+| --- | --- |
+| `MACOS_CERTIFICATE_P12` | Base64 of a Developer ID Application `.p12`. |
+| `MACOS_CERTIFICATE_PASSWORD` | Password for that `.p12`. |
+| `APPLE_TEAM_ID` | Apple team id. |
+
+Notarization also needs one of these sets. If they are missing, the workflow still signs with the Developer ID and skips `notarytool`.
+
+| Secret | Purpose |
+| --- | --- |
+| `APPLE_ID` | Apple ID for `notarytool`. |
+| `APPLE_APP_PASSWORD` | App-specific password for that Apple ID. |
+| `APPLE_API_KEY_ID` | App Store Connect API key id. |
+| `APPLE_API_ISSUER_ID` | API key issuer id. |
+| `APPLE_API_KEY` | Base64 of the `AuthKey_….p8` file. |
+
+Create the base64 values on a Mac with `base64 -i Certificate.p12` and `base64 -i AuthKey_XXXX.p8`. Add them under **Settings → Secrets and variables → Actions**. The release job asks for `contents: write` so it can publish the release. Under **Settings → Actions → General → Workflow permissions**, choose **Read and write permissions**. A repository locked to read-only tokens ignores the write request and the release step cannot upload the DMG.
 
 ## Menu bar artwork
 
