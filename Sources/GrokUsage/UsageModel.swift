@@ -34,9 +34,14 @@ final class UsageModel: ObservableObject {
         self.credentials = CredentialStore(paths: paths)
         self.cache = CacheStore(paths: paths)
         self.config = ConfigStore(paths: paths)
-        self.service = UsageService(client: client, credentials: credentials, cache: cache) { [config] in
-            (try? await config.load())?.resolvedOAuthClientId ?? OAuthEndpoints.clientID
-        }
+        self.service = UsageService(
+            client: client,
+            credentials: credentials,
+            cache: cache,
+            oauthClientID: { [config] in
+                (try? await config.load())?.resolvedOAuthClientId ?? OAuthEndpoints.clientID
+            }
+        )
         self.auth = XaiOAuthProvider(client: client)
     }
 

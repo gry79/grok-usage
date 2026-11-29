@@ -128,6 +128,7 @@ public enum ProductKind: String, Equatable, Sendable {
     case chat
     case build
     case bot
+    case cursor
     case unknown
 }
 
@@ -158,6 +159,10 @@ public enum ProductCatalog {
             return .build
         case "grokbot", "bot":
             return .bot
+        // Dashboard product "Cursor". The credits payload uses that name, or the
+        // numeric product code 10.
+        case "cursor", "grokcursor", "10":
+            return .cursor
         default:
             return .unknown
         }
@@ -168,6 +173,7 @@ public enum ProductCatalog {
         case .chat: return "Chat"
         case .build: return "Grok Build"
         case .bot: return "Grok Bot"
+        case .cursor: return "Cursor"
         case .unknown: return raw
         }
     }
@@ -183,9 +189,9 @@ public enum ProductCatalog {
             )
         }
         .sorted { lhs, rhs in
-            let left = sortIndex(lhs.kind)
-            let right = sortIndex(rhs.kind)
-            if left != right { return left < right }
+            if lhs.usagePercent != rhs.usagePercent {
+                return lhs.usagePercent > rhs.usagePercent
+            }
             return lhs.label.localizedCaseInsensitiveCompare(rhs.label) == .orderedAscending
         }
     }
@@ -204,15 +210,6 @@ public enum ProductCatalog {
         let scale = sum > 100 ? 100 / sum : 1
         return visible.map { share in
             BarSegment(kind: share.kind, fraction: (share.usagePercent / 100) * scale)
-        }
-    }
-
-    private static func sortIndex(_ kind: ProductKind) -> Int {
-        switch kind {
-        case .chat: return 0
-        case .build: return 1
-        case .bot: return 2
-        case .unknown: return 3
         }
     }
 }

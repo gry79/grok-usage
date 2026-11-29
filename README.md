@@ -22,8 +22,8 @@ The popover is a dark rounded card:
 
 - Plan name, for example `Premium`, and the renewal date (`Renews 13 Oct 2027`). The name comes from `dominantPlan.surfaceNames.SURFACE_DISPLAY` on `https://grok.com/rest/subscriptions`. The renewal date is `billingPeriodEnd` on the newest active subscription.
 - A large `6% used`, with `Resets 1 Dec` on the right. The percent is `config.creditUsagePercent` from the credits billing payload. A missing percent is treated as 0. The reset date is `config.currentPeriod.end`, then `config.billingPeriodEnd`.
-- A thin segmented bar. Chat is purple, Grok Build is teal, Grok Bot is orange, and any other product is grey. Unknown product keys are shown as returned.
-- A legend such as `Chat 4%  Grok Build 1%  Grok Bot 1%`.
+- A thin segmented bar. Chat is purple, Grok Build is teal, Grok Bot is orange, Cursor is blue, and any other product is grey. Unknown product keys are shown as returned. Segments and the legend are ordered by share, largest first.
+- A legend such as `Cursor 20%  Chat 4%  Grok Bot 2%  Grok Build 1%`.
 - A footer derived from the period type. `USAGE_PERIOD_TYPE_WEEKLY` becomes `Weekly included usage`. Monthly and daily types have their own labels. If the type is missing, the app infers weekly or monthly from the period length, otherwise it says `Included usage`.
 - The last successful update time, or an error line when the latest refresh failed. The last good snapshot stays on screen during a transient error.
 

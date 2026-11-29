@@ -373,6 +373,18 @@
         }
       }
     },
+    "Cursor": {
+      "comment": "Cursor share of included usage.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor"
+          }
+        }
+      }
+    },
     "Grok Usage": {
       "comment": "Application name.",
       "extractionState": "manual",

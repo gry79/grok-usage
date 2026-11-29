@@ -25,13 +25,13 @@ public enum BillingParser {
         var products: [ProductUsage] = []
         if let rows = config["productUsage"] as? [[String: Any]] {
             products = rows.compactMap { row in
-                guard let name = JSONValues.string(row["product"]) else { return nil }
+                guard let name = productName(row["product"]) else { return nil }
                 let percent = nonnegative(JSONValues.double(row["usagePercent"]) ?? 0)
                 return ProductUsage(product: name, usagePercent: percent)
             }
         } else if let rows = config["productUsage"] as? [Any] {
             products = rows.compactMap { item in
-                guard let row = item as? [String: Any], let name = JSONValues.string(row["product"]) else {
+                guard let row = item as? [String: Any], let name = productName(row["product"]) else {
                     return nil
                 }
                 let percent = nonnegative(JSONValues.double(row["usagePercent"]) ?? 0)
@@ -46,6 +46,15 @@ public enum BillingParser {
             periodEnd: periodEnd,
             products: products
         )
+    }
+
+    /// Product keys are strings (`Cursor`, `GrokChat`) or a numeric product code (`10`).
+    private static func productName(_ value: Any?) -> String? {
+        if let name = JSONValues.string(value) { return name }
+        if let number = JSONValues.double(value), number.isFinite, number == number.rounded() {
+            return String(Int(number))
+        }
+        return nil
     }
 
     private static func nonnegative(_ value: Double) -> Double {

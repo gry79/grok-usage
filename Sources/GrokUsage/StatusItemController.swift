@@ -17,6 +17,7 @@ final class StatusItemController: NSObject {
     private let scheduler: RefreshScheduler
     private let statusItem: NSStatusItem
     private let popover: NSPopover
+    private var hostingController: NSHostingController<UsagePopoverView>?
     private let callbacks = ControllerBox()
     private var observers: [Any] = []
     private var outsideClickMonitor: Any?
@@ -36,11 +37,15 @@ final class StatusItemController: NSObject {
 
     func start() {
         let host = NSHostingController(rootView: UsagePopoverView(model: model))
+        // macOS 13+: size the popover from the SwiftUI ideal size, and drop the
+        // container safe area that shifts the card up and clips the plan row.
+        host.sizingOptions = .preferredContentSize
+        host.safeAreaRegions = []
         host.view.wantsLayer = true
+        hostingController = host
         popover.contentViewController = host
         popover.behavior = .applicationDefined
         popover.appearance = NSAppearance(named: .darkAqua)
-        popover.contentSize = NSSize(width: 320, height: 320)
 
         if let button = statusItem.button {
             let image = StatusIcon.image()
@@ -115,6 +120,10 @@ final class StatusItemController: NSObject {
         popover.behavior = .applicationDefined
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         resizePopover()
+        // Preferred size can settle after the popover is on screen.
+        DispatchQueue.main.async { [weak self] in
+            self?.resizePopover()
+        }
         installOutsideClickMonitor()
     }
 
@@ -227,16 +236,19 @@ final class StatusItemController: NSObject {
     }
 
     fileprivate func resizePopover() {
-        let height: CGFloat
-        if model.signingIn {
-            height = model.deviceCode == nil ? 280 : 340
-        } else if model.snapshot != nil {
-            height = 460
-        } else {
-            height = 300
+        guard let host = hostingController else { return }
+        host.view.layoutSubtreeIfNeeded()
+        var size = host.preferredContentSize
+        if size.width < 2 || size.height < 2 {
+            let fitted = host.view.fittingSize
+            if fitted.width > 2 && fitted.height > 2 {
+                size = fitted
+            }
         }
-        popover.contentSize = NSSize(width: 320, height: height)
-        popover.contentViewController?.view.frame.size = popover.contentSize
+        guard size.width > 2, size.height > 2 else { return }
+        if popover.contentSize != size {
+            popover.contentSize = size
+        }
     }
 }
 

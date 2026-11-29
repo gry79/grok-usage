@@ -275,6 +275,8 @@ enum GrokPalette {
     static let chat = Color(red: 0.62, green: 0.40, blue: 0.95)
     static let build = Color(red: 0.18, green: 0.78, blue: 0.71)
     static let bot = Color(red: 0.96, green: 0.57, blue: 0.24)
+    /// Dashboard Cursor blue, #1D82F5.
+    static let cursor = Color(red: 29.0 / 255.0, green: 130.0 / 255.0, blue: 245.0 / 255.0)
     static let unknown = Color(white: 0.55)
 
     static func color(for kind: ProductKind) -> Color {
@@ -282,6 +284,7 @@ enum GrokPalette {
         case .chat: return chat
         case .build: return build
         case .bot: return bot
+        case .cursor: return cursor
         case .unknown: return unknown
         }
     }

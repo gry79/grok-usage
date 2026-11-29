@@ -45,10 +45,28 @@ final class ParsingTests: XCTestCase {
         XCTAssertNotEqual(parsed.periodEnd, ISO8601Parsing.date(from: "2026-12-08T00:00:00Z"))
 
         let shares = ProductCatalog.visibleShares(parsed.products)
-        XCTAssertEqual(shares.map(\.label), ["Chat", "Grok Build", "Grok Bot"])
-        XCTAssertEqual(shares.map(\.kind), [.chat, .build, .bot])
+        XCTAssertEqual(shares.map(\.label), ["Chat", "Grok Bot", "Grok Build"])
+        XCTAssertEqual(shares.map(\.kind), [.chat, .bot, .build])
         let segments = ProductCatalog.barSegments(products: parsed.products)
+        XCTAssertEqual(segments.map(\.kind), [.chat, .bot, .build])
         XCTAssertEqual(segments.map(\.fraction), [0.04, 0.01, 0.01])
+    }
+
+    func testCursorProductCodeAndPercentOrder() {
+        XCTAssertEqual(ProductCatalog.kind(for: "Cursor"), .cursor)
+        XCTAssertEqual(ProductCatalog.kind(for: "10"), .cursor)
+        let shares = ProductCatalog.visibleShares([
+            ProductUsage(product: "GrokBuild", usagePercent: 1),
+            ProductUsage(product: "GrokChat", usagePercent: 4),
+            ProductUsage(product: "GrokBot", usagePercent: 2),
+            ProductUsage(product: "Cursor", usagePercent: 20),
+            ProductUsage(product: "Mystery", usagePercent: 3),
+        ])
+        XCTAssertEqual(shares.map(\.label), ["Cursor", "Chat", "Mystery", "Grok Bot", "Grok Build"])
+        XCTAssertEqual(shares.map(\.kind), [.cursor, .chat, .unknown, .bot, .build])
+        let numeric = try? BillingParser.parse(Data(#"{"config":{"productUsage":[{"product":10,"usagePercent":20}]}}"#.utf8))
+        XCTAssertEqual(numeric?.products.first?.product, "10")
+        XCTAssertEqual(ProductCatalog.kind(for: numeric?.products.first?.product ?? ""), .cursor)
     }
 
     func testUnknownProductKeepsRawName() {
