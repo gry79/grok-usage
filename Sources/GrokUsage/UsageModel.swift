@@ -12,7 +12,6 @@ final class UsageModel {
     var isRefreshing = false
     var banner: String?
     var launchAtLogin = false
-    var optionHeld = false
     var signingIn = false
     var browserURL: URL?
     var deviceCode: String?
@@ -171,31 +170,6 @@ final class UsageModel {
                 comment: "Shown when the device-code verification page cannot be opened."
             )
         }
-    }
-
-    func writeProbe() async {
-        let stored = try? await credentials.load()
-        let report = await ProbeRunner.run(
-            credentials: stored ?? nil,
-            client: client,
-            directory: paths.probeDirectory,
-            oauthClientID: await currentOAuthClientID()
-        )
-        if let updated = report.updatedCredentials {
-            try? await credentials.save(updated)
-        }
-        if report.signedOut {
-            banner = L.tr(
-                "Not signed in. Sign in from the menu bar, then run --probe again.",
-                comment: "Probe stopped because no credentials are saved."
-            )
-            return
-        }
-        banner = L.format(
-            "Wrote redacted responses to %@.",
-            comment: "Probe finished. The argument is a folder path.",
-            report.directory.path
-        )
     }
 
     func quit() {

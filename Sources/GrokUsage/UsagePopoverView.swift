@@ -193,11 +193,6 @@ struct UsagePopoverView: View {
                     model.signIn()
                 }
             }
-            if model.optionHeld {
-                actionRow(L.tr("Save probe responses", comment: "Hidden Option-key action that writes redacted endpoint responses.")) {
-                    Task { await model.writeProbe() }
-                }
-            }
             actionRow(L.tr("Quit", comment: "Quits the menu bar app.")) {
                 model.quit()
             }

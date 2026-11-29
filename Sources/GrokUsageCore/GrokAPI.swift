@@ -4,9 +4,8 @@ import FoundationNetworking
 #endif
 
 /// Undocumented Grok endpoints. Field names were taken from community clients
-/// that already call them (kDolphin/grok-usage, AstroQore/vibe-bar) and can
-/// change without notice. The debug probe writes redacted bodies so the names
-/// can be checked against a real account.
+/// that already call them (kDolphin/grok-usage, AstroQore/vibe-bar) and checked
+/// against a live grok.com account. They can still change without notice.
 public enum GrokAPI {
     public static let billing = URL(string: "https://cli-chat-proxy.grok.com/v1/billing?format=credits")!
     public static let user = URL(string: "https://cli-chat-proxy.grok.com/v1/user?include=subscription")!

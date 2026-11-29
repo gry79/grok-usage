@@ -69,16 +69,6 @@ final class StatusItemController: NSObject {
                 box.controller?.scheduler.refreshNow()
             }
         })
-        if let monitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged, handler: { event in
-            let held = event.modifierFlags.contains(.option)
-            MainActor.assumeIsolated {
-                box.controller?.model.optionHeld = held
-            }
-            return event
-        }) {
-            observers.append(monitor)
-        }
-
         trackModel()
 
         Task { @MainActor in
@@ -103,7 +93,6 @@ final class StatusItemController: NSObject {
     }
 
     private func showPopover(relativeTo button: NSStatusBarButton) {
-        model.optionHeld = NSEvent.modifierFlags.contains(.option)
         model.launchAtLogin = LaunchAtLogin.isEnabled
         NSApp.activate()
         // Stay open when the system browser becomes active during sign-in.
@@ -245,7 +234,6 @@ final class StatusItemController: NSObject {
             _ = model.isRefreshing
             _ = model.signingIn
             _ = model.deviceCode
-            _ = model.optionHeld
             _ = model.launchAtLogin
             _ = model.banner
             _ = model.codeCopied
@@ -300,12 +288,9 @@ enum GrokMark {
                 return image
             }
         }
-        let fallback = NSImage(
-            systemSymbolName: "sparkle",
-            accessibilityDescription: L.tr("Grok", comment: "Accessibility label for the menu bar mark.")
-        ) ?? NSImage()
-        fallback.isTemplate = true
-        return fallback
+        // The PDF is copied into the app bundle by build.sh. An empty image
+        // keeps the percent label usable if that copy is missing.
+        return NSImage(size: NSSize(width: menuBarHeight * aspect, height: menuBarHeight))
     }
 }
 

@@ -36,8 +36,6 @@ The same actions sit under the card, and a right-click (or Control-click) on the
 - **Sign in** or **Sign out**
 - **Quit**
 
-Hold the Option key to reveal **Save probe responses** in the popover.
-
 ## Login
 
 Sign-in is in the system browser.
@@ -79,18 +77,6 @@ Everything lives under `~/.grok-usage/` (override with `GROK_USAGE_HOME`). The d
 | `credentials.json` | Access token, refresh token, expiry. Not the Keychain, by choice. Not `~/.grok/auth.json`. |
 | `cache.json` | Last successful usage snapshot, shown immediately on the next launch. |
 | `grok-usage.log` | Auth steps. Tokens and authorization codes are not written. |
-| `probe/` | Redacted endpoint bodies from **Save probe responses** or `--probe`. |
-
-## Probe
-
-The field names above are taken from community clients and can be wrong for a given account. To capture what your account actually returns:
-
-- In the app, hold Option and choose **Save probe responses**.
-- Or run `GrokUsage --probe` from a terminal.
-
-Both write redacted JSON to `~/.grok-usage/probe/` (`billing.json`, `subscriptions.json`, `user.json`, `settings.json`, and `manifest.json`). Token-like fields, emails, and JWTs are replaced with `<redacted>`. Usage percents and plan strings are kept. The probe does not clear the session. If the access token is inside the refresh window, the refresh token is rotated and saved first.
-
-Check, in particular, the Premium tier string, the Grok Bot product key, and whether `creditUsagePercent` matches the grok.com usage page.
 
 ## Build and install
 
@@ -102,7 +88,7 @@ cd grok-usage
 ./build.sh
 ```
 
-`build.sh` runs `swift build -c release`, assembles `build/Grok Usage.app` (Info.plist with `LSUIElement`, the English string catalog compiled to `en.lproj/Localizable.strings`, and the menu bar PDF), and ad-hoc signs the bundle.
+`build.sh` runs `swift build -c release`, assembles `build/Grok Usage.app` (Info.plist with `LSUIElement` and `CFBundleIconFile`, the English string catalog compiled to `en.lproj/Localizable.strings`, the menu bar PDF, and `AppIcon.icns`), and ad-hoc signs the bundle. It does not regenerate the icon. The committed `.icns` is copied as-is.
 
 Install and open:
 
@@ -123,34 +109,38 @@ swift test
 
 ## Menu bar artwork
 
-The menu bar item and the popover use the Grok mark from [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons): [grok.svg](https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grok.svg) and [grok-dark.svg](https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grok-dark.svg). The two files are the same shape; fills are stripped to plain black and stored as `Sources/GrokUsage/Resources/GrokMark.svg` plus a vector `GrokMark.pdf`. The app loads the PDF with `isTemplate = true`, so macOS tints it for light and dark menu bars and for the highlighted state. The mark is about 16 points tall and keeps the source aspect ratio. If the PDF is missing from the bundle, the app falls back to the SF Symbol `sparkle`.
+The menu bar item and the popover use the Grok mark from [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons): [grok.svg](https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grok.svg) and [grok-dark.svg](https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grok-dark.svg). The two files are the same shape; fills are stripped to plain black and stored as `Sources/GrokUsage/Resources/GrokMark.svg` plus a vector `GrokMark.pdf`. The app loads the PDF with `isTemplate = true`, so macOS tints it for light and dark menu bars and for the highlighted state. The mark is 16 points tall and keeps the source aspect ratio. `build.sh` copies that PDF into the app bundle.
+
+The Finder icon, Launch at login list, and other app-icon slots use `Sources/GrokUsage/Resources/AppIcon/AppIcon.icns`. The master drawing is `AppIcon.svg`: the same mark in white, centered on a dark rounded squircle (about 824 pixels on a 1024 canvas, with a soft shadow), and a partial usage ring in the dashboard colors (Cursor blue `#1D82F5`, Chat purple, Grok Bot orange, Grok Build teal) on a faint grey track. There is still no Dock icon while the app is running, because `LSUIElement` is true.
+
+![Grok Usage app icon](Sources/GrokUsage/Resources/AppIcon/AppIcon-preview.png)
+
+Regenerate the icon from the SVG when the artwork changes:
+
+```bash
+./scripts/make_app_icon.sh
+```
+
+That script needs `rsvg-convert` (`brew install librsvg` on macOS, `librsvg2-bin` on Debian or Ubuntu). On macOS it packs the result with `iconutil`. Elsewhere it writes a PNG-based `.icns` directly. A normal `./build.sh` does not need either tool.
 
 The Grok logo is a trademark of xAI. This project is not affiliated with or endorsed by xAI.
 
 ## Layout
 
-- `GrokUsageCore` — parsing, config, credential files, OAuth requests, `AuthProvider` / `XaiOAuthProvider`, `UsageService`, probe redaction. Foundation only.
+- `GrokUsageCore` — parsing, config, credential files, OAuth requests, `AuthProvider` / `XaiOAuthProvider`, `UsageService`. Foundation only.
 - `GrokUsage` — menu bar, popover, loopback redirect, launch-at-login. AppKit and SwiftUI.
-- `App/Info.plist` — `LSUIElement` is true, so there is no Dock icon.
+- `App/Info.plist` — `LSUIElement` is true, so there is no Dock icon. `CFBundleIconFile` is `AppIcon`.
 - `build.sh` — the Xcode-free `.app` build.
 
 UI strings go through `L.tr` / `L.format` and the String Catalog. A test fails if a new literal is missing from the catalog.
 
-## What was verified here
+## What has been checked
 
-`swift test` was run on Linux (Swift 6.4, Ubuntu 24.04) against the core library: billing and subscription parsing, the 0-percent default, microsecond timestamps, plan-name fallback order, config clamp and re-read, `0600`/`0700` permissions, symlink refusal, refusal of `~/.grok/auth.json`, PKCE (RFC 7636 test vector), the authorize URL (`plan=generic`, fixed redirect, no client secret), token rotation when `refresh_token` is omitted, device-code poll states, redaction, the usage service's single 401 retry, and session clear only on the third auth failure. `GrokUsage --help` and `GrokUsage --probe` (signed out) were run on that same Linux build.
+On macOS, the owner built the app with `./build.sh`, signed in, and confirmed the popover layout and that the usage numbers match grok.com.
 
-## What was not verified on macOS
+`swift test` covers the core library on Linux: billing and subscription parsing, the 0-percent default, microsecond timestamps, plan-name fallback order, config clamp and re-read, `0600`/`0700` permissions, symlink refusal, refusal of `~/.grok/auth.json`, PKCE (RFC 7636 test vector), the authorize URL (`plan=generic`, fixed redirect, no client secret), token rotation when `refresh_token` is omitted, device-code poll states, the usage service's single 401 retry, and session clear only on the third auth failure. `GrokUsage --help` runs on that same Linux build.
 
-This environment cannot compile or run AppKit or SwiftUI. These parts were not executed on macOS:
-
-- The menu bar item, popover layout, template image, and Option-key probe item.
-- The loopback HTTP server on port 56121 and `NSWorkspace` browser launch.
-- `SMAppService.mainApp` launch-at-login.
-- Ad-hoc signing, `LSUIElement`, and the `.app` bundle produced by `build.sh`.
-- A live sign-in against `auth.x.ai`, and live responses from `cli-chat-proxy.grok.com` and `grok.com/rest/subscriptions`.
-
-`swift test` on a Mac is the next check, then `./build.sh` and a real account, including a probe dump to confirm field names.
+The app icon was rasterized from `AppIcon.svg` in this environment. It has not been opened in Finder on a Mac yet.
 
 ## References
 

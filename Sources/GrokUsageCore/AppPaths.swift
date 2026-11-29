@@ -11,7 +11,6 @@ public struct AppPaths: Equatable, Sendable {
     public var configFile: URL { root.appendingPathComponent("config.json") }
     public var credentialsFile: URL { root.appendingPathComponent("credentials.json") }
     public var cacheFile: URL { root.appendingPathComponent("cache.json") }
-    public var probeDirectory: URL { root.appendingPathComponent("probe", isDirectory: true) }
     public var logFile: URL { root.appendingPathComponent("grok-usage.log") }
 
     public static func live(

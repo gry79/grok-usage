@@ -75,8 +75,7 @@ enum HelpText {
         [
             L.tr("Grok Usage", comment: "Application name."),
             "",
-            L.tr("Usage: GrokUsage [--probe] [--help]", comment: "Command-line synopsis."),
-            L.tr("--probe  Fetch usage endpoints and write redacted responses.", comment: "Help text for the --probe flag."),
+            L.tr("Usage: GrokUsage [--help]", comment: "Command-line synopsis."),
             L.tr("--help   Show this help.", comment: "Help text for the --help flag."),
         ].joined(separator: "\n")
     }

@@ -21,6 +21,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/en.lproj"
 cp "$BIN_DIR/GrokUsage" "$APP/Contents/MacOS/GrokUsage"
 cp "App/Info.plist" "$APP/Contents/Info.plist"
 cp "Sources/GrokUsage/Resources/GrokMark.pdf" "$APP/Contents/Resources/GrokMark.pdf"
+cp "Sources/GrokUsage/Resources/AppIcon/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 python3 scripts/xcstrings_to_strings.py \
   "Sources/GrokUsage/Resources/Localizable.xcstrings" \
   "$APP/Contents/Resources/en.lproj/Localizable.strings"

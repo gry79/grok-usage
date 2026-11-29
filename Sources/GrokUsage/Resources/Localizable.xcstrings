@@ -1,258 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "Grok Usage is a macOS menu bar app. Build it on macOS with ./build.sh.": {
-      "comment": "Printed when the executable is started on a platform other than macOS.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grok Usage is a macOS menu bar app. Build it on macOS with ./build.sh."
-          }
-        }
-      }
-    },
-    "Couldn't read saved credentials.": {
-      "comment": "Shown when credentials.json cannot be read.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't read saved credentials."
-          }
-        }
-      }
-    },
-    "Launch at login could not be changed.": {
-      "comment": "Shown when SMAppService refuses to register or unregister the app.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Launch at login could not be changed."
-          }
-        }
-      }
-    },
-    "Sign-in was cancelled.": {
-      "comment": "Shown when the user cancels browser or device sign-in.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign-in was cancelled."
-          }
-        }
-      }
-    },
-    "The system browser did not open.": {
-      "comment": "Shown when NSWorkspace cannot open the authorization page.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The system browser did not open."
-          }
-        }
-      }
-    },
-    "The verification page did not open.": {
-      "comment": "Shown when the device-code verification page cannot be opened.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The verification page did not open."
-          }
-        }
-      }
-    },
-    "Not signed in. Sign in from the menu bar, then run --probe again.": {
-      "comment": "Probe stopped because no credentials are saved.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not signed in. Sign in from the menu bar, then run --probe again."
-          }
-        }
-      }
-    },
-    "Wrote redacted responses to %@.": {
-      "comment": "Probe finished. The argument is a folder path.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wrote redacted responses to %@."
-          }
-        }
-      }
-    },
-    "Browser sign-in could not start. Switching to a device code.": {
-      "comment": "Shown when the loopback redirect is unavailable and device-code login starts.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Browser sign-in could not start. Switching to a device code."
-          }
-        }
-      }
-    },
-    "Sign-in was denied.": {
-      "comment": "Shown when the account owner denies the OAuth request.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign-in was denied."
-          }
-        }
-      }
-    },
-    "Sign-in could not be completed.": {
-      "comment": "Generic sign-in failure.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign-in could not be completed."
-          }
-        }
-      }
-    },
-    "The sign-in response did not match this request. Try again.": {
-      "comment": "Shown when the OAuth state parameter does not match.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sign-in response did not match this request. Try again."
-          }
-        }
-      }
-    },
-    "Enter this code": {
-      "comment": "Label above the device-code user code.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter this code"
-          }
-        }
-      }
-    },
-    "The session expired. Sign in again.": {
-      "comment": "Shown after three consecutive authorization failures.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The session expired. Sign in again."
-          }
-        }
-      }
-    },
-    "Couldn't refresh usage.": {
-      "comment": "Shown when usage cannot be refreshed because authorization failed.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't refresh usage."
-          }
-        }
-      }
-    },
-    "The usage service refused the request (HTTP %lld).": {
-      "comment": "Shown for an HTTP status other than 401. The argument is the status code.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The usage service refused the request (HTTP %lld)."
-          }
-        }
-      }
-    },
-    "The usage response could not be read.": {
-      "comment": "Shown when the billing JSON is missing the config object.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The usage response could not be read."
-          }
-        }
-      }
-    },
-    "The network request failed.": {
-      "comment": "Shown when the usage request cannot connect.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The network request failed."
-          }
-        }
-      }
-    },
-    "The usage request timed out.": {
-      "comment": "Shown when the usage request times out.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The usage request timed out."
-          }
-        }
-      }
-    },
-    "Sign-in expired. Try again.": {
-      "comment": "Shown when the device code expires before approval.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign-in expired. Try again."
-          }
-        }
-      }
-    },
-    "<1%": {
-      "comment": "Usage greater than zero and below half a percent.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "<1%"
-          }
-        }
-      }
-    },
     "%lld%%": {
       "comment": "Menu bar usage percentage.",
       "extractionState": "manual",
@@ -261,18 +9,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld%%"
-          }
-        }
-      }
-    },
-    "Less than 1% used": {
-      "comment": "Headline when usage is greater than zero and below half a percent.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Less than 1% used"
           }
         }
       }
@@ -289,138 +25,6 @@
         }
       }
     },
-    "Weekly included usage": {
-      "comment": "Footer when the allowance period is weekly.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weekly included usage"
-          }
-        }
-      }
-    },
-    "Monthly included usage": {
-      "comment": "Footer when the allowance period is monthly.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Monthly included usage"
-          }
-        }
-      }
-    },
-    "Daily included usage": {
-      "comment": "Footer when the allowance period is daily.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Daily included usage"
-          }
-        }
-      }
-    },
-    "Included usage": {
-      "comment": "Footer when the allowance period type is unknown.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Included usage"
-          }
-        }
-      }
-    },
-    "Chat": {
-      "comment": "Chat share of included usage.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chat"
-          }
-        }
-      }
-    },
-    "Grok Build": {
-      "comment": "Grok Build share of included usage.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grok Build"
-          }
-        }
-      }
-    },
-    "Grok Bot": {
-      "comment": "Grok Bot share of included usage.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grok Bot"
-          }
-        }
-      }
-    },
-    "Cursor": {
-      "comment": "Cursor share of included usage.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cursor"
-          }
-        }
-      }
-    },
-    "Grok Usage": {
-      "comment": "Application name.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grok Usage"
-          }
-        }
-      }
-    },
-    "Usage: GrokUsage [--probe] [--help]": {
-      "comment": "Command-line synopsis.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usage: GrokUsage [--probe] [--help]"
-          }
-        }
-      }
-    },
-    "--probe  Fetch usage endpoints and write redacted responses.": {
-      "comment": "Help text for the --probe flag.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "--probe  Fetch usage endpoints and write redacted responses."
-          }
-        }
-      }
-    },
     "--help   Show this help.": {
       "comment": "Help text for the --help flag.",
       "extractionState": "manual",
@@ -429,6 +33,30 @@
           "stringUnit": {
             "state": "translated",
             "value": "--help   Show this help."
+          }
+        }
+      }
+    },
+    "<1%": {
+      "comment": "Usage greater than zero and below half a percent.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "<1%"
+          }
+        }
+      }
+    },
+    "Browser sign-in could not start. Switching to a device code.": {
+      "comment": "Shown when the loopback redirect is unavailable and device-code login starts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browser sign-in could not start. Switching to a device code."
           }
         }
       }
@@ -445,146 +73,14 @@
         }
       }
     },
-    "Sign out": {
-      "comment": "Deletes the saved session and revokes its tokens.",
+    "Chat": {
+      "comment": "Chat share of included usage.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign out"
-          }
-        }
-      }
-    },
-    "Sign in": {
-      "comment": "Starts browser sign-in.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in"
-          }
-        }
-      }
-    },
-    "Refresh now": {
-      "comment": "Menu action that fetches usage immediately.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Refresh now"
-          }
-        }
-      }
-    },
-    "Launch at login": {
-      "comment": "Toggles launching the app when the user logs in.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Launch at login"
-          }
-        }
-      }
-    },
-    "Quit": {
-      "comment": "Quits the menu bar app.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quit"
-          }
-        }
-      }
-    },
-    "Resets %@": {
-      "comment": "Reset date. The argument is a short date such as 1 Dec.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resets %@"
-          }
-        }
-      }
-    },
-    "Refreshing…": {
-      "comment": "Shown while a usage refresh is in flight.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Refreshing…"
-          }
-        }
-      }
-    },
-    "Sign in to see your Grok usage.": {
-      "comment": "Empty state in the popover and menu bar.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in to see your Grok usage."
-          }
-        }
-      }
-    },
-    "Grok": {
-      "comment": "Accessibility label for the menu bar mark.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grok"
-          }
-        }
-      }
-    },
-    "Renews %@": {
-      "comment": "Subscription renewal date. The argument is a date such as 13 Oct 2027.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Renews %@"
-          }
-        }
-      }
-    },
-    "Updated %@": {
-      "comment": "Last successful refresh. The argument is a short time.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Updated %@"
-          }
-        }
-      }
-    },
-    "Open verification page": {
-      "comment": "Opens the device-code verification page.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open verification page"
+            "value": "Chat"
           }
         }
       }
@@ -613,14 +109,182 @@
         }
       }
     },
-    "Waiting for browser sign-in…": {
-      "comment": "Shown while the loopback sign-in is in progress.",
+    "Couldn't read saved credentials.": {
+      "comment": "Shown when credentials.json cannot be read.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for browser sign-in…"
+            "value": "Couldn't read saved credentials."
+          }
+        }
+      }
+    },
+    "Couldn't refresh usage.": {
+      "comment": "Shown when usage cannot be refreshed because authorization failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't refresh usage."
+          }
+        }
+      }
+    },
+    "Cursor": {
+      "comment": "Cursor share of included usage.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor"
+          }
+        }
+      }
+    },
+    "Daily included usage": {
+      "comment": "Footer when the allowance period is daily.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily included usage"
+          }
+        }
+      }
+    },
+    "Enter this code": {
+      "comment": "Label above the device-code user code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter this code"
+          }
+        }
+      }
+    },
+    "Grok": {
+      "comment": "Accessibility label for the menu bar mark.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grok"
+          }
+        }
+      }
+    },
+    "Grok Bot": {
+      "comment": "Grok Bot share of included usage.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grok Bot"
+          }
+        }
+      }
+    },
+    "Grok Build": {
+      "comment": "Grok Build share of included usage.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grok Build"
+          }
+        }
+      }
+    },
+    "Grok Usage": {
+      "comment": "Application name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grok Usage"
+          }
+        }
+      }
+    },
+    "Grok Usage is a macOS menu bar app. Build it on macOS with ./build.sh.": {
+      "comment": "Printed when the executable is started on a platform other than macOS.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grok Usage is a macOS menu bar app. Build it on macOS with ./build.sh."
+          }
+        }
+      }
+    },
+    "Included usage": {
+      "comment": "Footer when the allowance period type is unknown.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Included usage"
+          }
+        }
+      }
+    },
+    "Launch at login": {
+      "comment": "Toggles launching the app when the user logs in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch at login"
+          }
+        }
+      }
+    },
+    "Launch at login could not be changed.": {
+      "comment": "Shown when SMAppService refuses to register or unregister the app.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch at login could not be changed."
+          }
+        }
+      }
+    },
+    "Less than 1% used": {
+      "comment": "Headline when usage is greater than zero and below half a percent.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less than 1% used"
+          }
+        }
+      }
+    },
+    "Monthly included usage": {
+      "comment": "Footer when the allowance period is monthly.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly included usage"
           }
         }
       }
@@ -637,14 +301,302 @@
         }
       }
     },
-    "Save probe responses": {
-      "comment": "Hidden Option-key action that writes redacted endpoint responses.",
+    "Open verification page": {
+      "comment": "Opens the device-code verification page.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save probe responses"
+            "value": "Open verification page"
+          }
+        }
+      }
+    },
+    "Quit": {
+      "comment": "Quits the menu bar app.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit"
+          }
+        }
+      }
+    },
+    "Refresh now": {
+      "comment": "Menu action that fetches usage immediately.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh now"
+          }
+        }
+      }
+    },
+    "Refreshing…": {
+      "comment": "Shown while a usage refresh is in flight.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refreshing…"
+          }
+        }
+      }
+    },
+    "Renews %@": {
+      "comment": "Subscription renewal date. The argument is a date such as 13 Oct 2027.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews %@"
+          }
+        }
+      }
+    },
+    "Resets %@": {
+      "comment": "Reset date. The argument is a short date such as 1 Dec.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resets %@"
+          }
+        }
+      }
+    },
+    "Sign in": {
+      "comment": "Starts browser sign-in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        }
+      }
+    },
+    "Sign in to see your Grok usage.": {
+      "comment": "Empty state in the popover and menu bar.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to see your Grok usage."
+          }
+        }
+      }
+    },
+    "Sign out": {
+      "comment": "Deletes the saved session and revokes its tokens.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out"
+          }
+        }
+      }
+    },
+    "Sign-in could not be completed.": {
+      "comment": "Generic sign-in failure.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in could not be completed."
+          }
+        }
+      }
+    },
+    "Sign-in expired. Try again.": {
+      "comment": "Shown when the device code expires before approval.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in expired. Try again."
+          }
+        }
+      }
+    },
+    "Sign-in was cancelled.": {
+      "comment": "Shown when the user cancels browser or device sign-in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in was cancelled."
+          }
+        }
+      }
+    },
+    "Sign-in was denied.": {
+      "comment": "Shown when the account owner denies the OAuth request.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in was denied."
+          }
+        }
+      }
+    },
+    "The network request failed.": {
+      "comment": "Shown when the usage request cannot connect.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The network request failed."
+          }
+        }
+      }
+    },
+    "The session expired. Sign in again.": {
+      "comment": "Shown after three consecutive authorization failures.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The session expired. Sign in again."
+          }
+        }
+      }
+    },
+    "The sign-in response did not match this request. Try again.": {
+      "comment": "Shown when the OAuth state parameter does not match.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sign-in response did not match this request. Try again."
+          }
+        }
+      }
+    },
+    "The system browser did not open.": {
+      "comment": "Shown when NSWorkspace cannot open the authorization page.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system browser did not open."
+          }
+        }
+      }
+    },
+    "The usage request timed out.": {
+      "comment": "Shown when the usage request times out.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The usage request timed out."
+          }
+        }
+      }
+    },
+    "The usage response could not be read.": {
+      "comment": "Shown when the billing JSON is missing the config object.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The usage response could not be read."
+          }
+        }
+      }
+    },
+    "The usage service refused the request (HTTP %lld).": {
+      "comment": "Shown for an HTTP status other than 401. The argument is the status code.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The usage service refused the request (HTTP %lld)."
+          }
+        }
+      }
+    },
+    "The verification page did not open.": {
+      "comment": "Shown when the device-code verification page cannot be opened.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The verification page did not open."
+          }
+        }
+      }
+    },
+    "Updated %@": {
+      "comment": "Last successful refresh. The argument is a short time.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated %@"
+          }
+        }
+      }
+    },
+    "Usage: GrokUsage [--help]": {
+      "comment": "Command-line synopsis.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usage: GrokUsage [--help]"
+          }
+        }
+      }
+    },
+    "Waiting for browser sign-in…": {
+      "comment": "Shown while the loopback sign-in is in progress.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for browser sign-in…"
+          }
+        }
+      }
+    },
+    "Weekly included usage": {
+      "comment": "Footer when the allowance period is weekly.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly included usage"
           }
         }
       }
