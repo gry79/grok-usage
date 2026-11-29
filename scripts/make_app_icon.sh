@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Refresh the app icon sources.
 #
-# 1. Writes the Icon Composer layers in App/AppIcon.icon/Assets/.
-#    Those layers are full-bleed: an opaque dark gradient, then the Grok mark
-#    and usage ring. macOS 26 masks that square to the system squircle.
+# 1. Writes the Icon Composer layers in App/AppIcon.icon/Assets/ as 1024 PNG
+#    files. Icon Composer only draws a small SVG subset, so the mark and the
+#    dashed usage ring are rasterized with rsvg-convert instead of shipped as
+#    SVG. The background is an opaque dark gradient that reaches the canvas
+#    edges. macOS 26 masks that square to the system squircle.
 #    icon.json itself is not rewritten.
 # 2. Rasterizes Sources/GrokUsage/Resources/AppIcon/AppIcon.svg (the same
 #    artwork on the legacy 824px squircle) into AppIcon.icns for macOS 14/15.
@@ -75,8 +77,6 @@ def wrap(body: str) -> str:
 (assets / "background.svg").write_text(wrap(defs + "\n" + background_body))
 (assets / "foreground.svg").write_text(wrap(foreground_body))
 preview.write_text(wrap(defs + "\n" + background_body + "\n" + foreground_body))
-print(f"Wrote {assets / 'background.svg'}")
-print(f"Wrote {assets / 'foreground.svg'}")
 print(f"Wrote {preview}")
 PY
 
@@ -88,6 +88,14 @@ if ! command -v rsvg-convert >/dev/null 2>&1; then
   echo "rsvg-convert is required. Install librsvg (brew install librsvg, or apt-get install librsvg2-bin)." >&2
   exit 1
 fi
+
+# Icon Composer does not paint the ring's dashes, strokes, or transforms.
+# Bake both layers to opaque-or-transparent PNG before actool sees them.
+rsvg-convert -w 1024 -h 1024 "$ICON_ASSETS/background.svg" -o "$ICON_ASSETS/background.png"
+rsvg-convert -w 1024 -h 1024 "$ICON_ASSETS/foreground.svg" -o "$ICON_ASSETS/foreground.png"
+rm -f "$ICON_ASSETS/background.svg" "$ICON_ASSETS/foreground.svg"
+echo "Wrote $ICON_ASSETS/background.png"
+echo "Wrote $ICON_ASSETS/foreground.png"
 
 rm -rf "$ICONSET"
 mkdir -p "$ICONSET"

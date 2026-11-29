@@ -11,13 +11,13 @@
         {
           "glass" : false,
           "hidden" : false,
-          "image-name" : "background.svg",
+          "image-name" : "background.png",
           "name" : "Background"
         },
         {
           "glass" : false,
           "hidden" : false,
-          "image-name" : "foreground.svg",
+          "image-name" : "foreground.png",
           "name" : "Foreground"
         }
       ],

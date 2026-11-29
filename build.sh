@@ -66,9 +66,12 @@ compile_icon_composer() {
     echo "warning: compiling App/AppIcon.icon needs Xcode 26 or newer. The app will use AppIcon.icns." >&2
     return 0
   fi
-  local partial
+  local partial log
   partial="$(mktemp)"
-  xcrun actool "App/AppIcon.icon" \
+  log="$(mktemp)"
+  # actool prints a compilation-results plist on stdout. Keep that out of the
+  # build log; stderr still shows real errors, and a failure reprints stdout.
+  if ! xcrun actool "App/AppIcon.icon" \
     --compile "$resources" \
     --app-icon AppIcon \
     --enable-on-demand-resources NO \
@@ -76,8 +79,13 @@ compile_icon_composer() {
     --target-device mac \
     --platform macosx \
     --minimum-deployment-target 14.0 \
-    --output-partial-info-plist "$partial"
-  rm -f "$partial"
+    --output-partial-info-plist "$partial" >"$log"; then
+    echo "actool failed:" >&2
+    cat "$log" >&2
+    rm -f "$partial" "$log"
+    exit 1
+  fi
+  rm -f "$partial" "$log"
   if [[ ! -f "$resources/Assets.car" ]]; then
     echo "actool did not write ${resources}/Assets.car." >&2
     exit 1

@@ -175,7 +175,7 @@ Create the base64 values on a Mac with `base64 -i Certificate.p12` and `base64 -
 
 The menu bar item and the popover use the Grok mark from [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons): [grok.svg](https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grok.svg) and [grok-dark.svg](https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grok-dark.svg). The two files are the same shape; fills are stripped to plain black and stored as `Sources/GrokUsage/Resources/GrokMark.svg` plus a vector `GrokMark.pdf`. The app loads the PDF with `isTemplate = true`, so macOS tints it for light and dark menu bars and for the highlighted state. The mark is 16 points tall and keeps the source aspect ratio. `build.sh` copies that PDF into the app bundle.
 
-macOS 26 masks the icon itself. `App/AppIcon.icon` is an Icon Composer bundle: `icon.json` plus full-bleed layers in `Assets/`. The background is an opaque dark gradient that reaches the edges of the 1024 canvas. The foreground is the white Grok mark and the usage ring (Cursor blue `#1D82F5`, Chat purple, Grok Bot orange, Grok Build teal) on a faint grey track. There is no drawn squircle and no transparent padding, so Finder does not put the artwork inside a second gray frame. The mark and ring are scaled from the older 824-point grid onto that full canvas.
+macOS 26 masks the icon itself. `App/AppIcon.icon` is an Icon Composer bundle: `icon.json` plus full-bleed PNG layers in `Assets/`. The background is an opaque dark gradient that reaches the edges of the 1024 canvas. The foreground is the white Grok mark and the usage ring (Cursor blue `#1D82F5`, Chat purple, Grok Bot orange, Grok Build teal) on a faint grey track. The layers are PNG, not SVG: Icon Composer drops the strokes, dashes, and transforms the ring is drawn with, which left Finder showing only the dark background. There is no drawn squircle and no transparent padding, so Finder does not put the artwork inside a second gray frame. The mark and ring are scaled from the older 824-point grid onto that full canvas.
 
 ![Grok Usage icon layers, before the system mask](Sources/GrokUsage/Resources/AppIcon/AppIcon-tahoe-preview.png)
 
@@ -189,7 +189,7 @@ Regenerate both from the drawings:
 ./scripts/make_app_icon.sh
 ```
 
-That script needs `rsvg-convert` (`brew install librsvg` on macOS, `librsvg2-bin` on Debian or Ubuntu). It rewrites the Icon Composer layer SVGs and the legacy `.icns`. On macOS it packs the `.icns` with `iconutil`. Elsewhere it writes a PNG-based `.icns`. `./build.sh` does not need `rsvg-convert`; it needs Xcode 26 or newer only for `Assets.car`.
+That script needs `rsvg-convert` (`brew install librsvg` on macOS, `librsvg2-bin` on Debian or Ubuntu). It rewrites the Icon Composer layer PNGs and the legacy `.icns`. On macOS it packs the `.icns` with `iconutil`. Elsewhere it writes a PNG-based `.icns`. `./build.sh` does not need `rsvg-convert`; it needs Xcode 26 or newer only for `Assets.car`.
 
 After installing a new build, Finder may keep the old picture. Copy the app into `/Applications` again, or run `killall Finder`, then look at the large preview. The icon should be the dark gradient itself, not a dark tile inside a light gray squircle.
 
@@ -210,7 +210,7 @@ On macOS, the owner built the app with `./build.sh`, signed in, and confirmed th
 
 `swift test` covers the core library on Linux: billing and subscription parsing, the 0-percent default, microsecond timestamps, plan-name fallback order, config clamp and re-read, `0600`/`0700` permissions, symlink refusal, refusal of `~/.grok/auth.json`, PKCE (RFC 7636 test vector), the authorize URL (`plan=generic`, fixed redirect, no client secret), token rotation when `refresh_token` is omitted, device-code poll states, the usage service's single 401 retry, and session clear only on the third auth failure. `GrokUsage --help` runs on that same Linux build.
 
-The Icon Composer layers were rasterized here. Finder on macOS 26 is the check that the gray frame is gone. CI compiles `App/AppIcon.icon` with `actool` and checks that `Assets.car` contains `AppIcon`.
+The Icon Composer layers are PNG. CI compiles them with `actool`, renders the built app's icon, and checks that the picture contains the white mark and the colored ring. That rendered PNG is uploaded as the `app-icon-rendered` artifact.
 
 ## References
 

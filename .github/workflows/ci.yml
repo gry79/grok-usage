@@ -46,3 +46,12 @@ jobs:
           test -f "$car"
           xcrun assetutil --info "$car" | tee /tmp/grok-usage-assets.txt
           grep -q AppIcon /tmp/grok-usage-assets.txt
+          mkdir -p build/icon-preview
+          swift scripts/RenderAppIcon.swift "build/Grok Usage.app" build/icon-preview/AppIcon-rendered.png
+
+      - name: Upload the rendered app icon
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-icon-rendered
+          path: build/icon-preview/AppIcon-rendered.png
+          if-no-files-found: error
