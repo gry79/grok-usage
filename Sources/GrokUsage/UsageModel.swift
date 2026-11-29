@@ -2,30 +2,32 @@
 import AppKit
 import Foundation
 import GrokUsageCore
+import Observation
 
 @MainActor
-final class UsageModel: ObservableObject {
-    @Published var snapshot: UsageSnapshot?
-    @Published var isSignedIn = false
-    @Published var isRefreshing = false
-    @Published var banner: String?
-    @Published var launchAtLogin = false
-    @Published var optionHeld = false
-    @Published var signingIn = false
-    @Published var browserURL: URL?
-    @Published var deviceCode: String?
-    @Published var deviceURL: URL?
-    @Published var codeCopied = false
+@Observable
+final class UsageModel {
+    var snapshot: UsageSnapshot?
+    var isSignedIn = false
+    var isRefreshing = false
+    var banner: String?
+    var launchAtLogin = false
+    var optionHeld = false
+    var signingIn = false
+    var browserURL: URL?
+    var deviceCode: String?
+    var deviceURL: URL?
+    var codeCopied = false
 
-    private let paths: AppPaths
-    private let client: URLSessionHTTPClient
-    private let credentials: CredentialStore
-    private let cache: CacheStore
-    private let config: ConfigStore
-    private let service: UsageService
-    private var auth: XaiOAuthProvider
-    private var refreshGeneration = 0
-    private var loginTask: Task<Void, Never>?
+    @ObservationIgnored private let paths: AppPaths
+    @ObservationIgnored private let client: URLSessionHTTPClient
+    @ObservationIgnored private let credentials: CredentialStore
+    @ObservationIgnored private let cache: CacheStore
+    @ObservationIgnored private let config: ConfigStore
+    @ObservationIgnored private let service: UsageService
+    @ObservationIgnored private var auth: XaiOAuthProvider
+    @ObservationIgnored private var refreshGeneration = 0
+    @ObservationIgnored private var loginTask: Task<Void, Never>?
 
     init(paths: AppPaths = .live()) {
         self.paths = paths

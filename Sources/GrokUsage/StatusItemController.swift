@@ -1,10 +1,10 @@
 #if canImport(AppKit)
 import AppKit
-import Combine
 import GrokUsageCore
+import Observation
 import SwiftUI
 
-/// Holds a weak controller so notification, event, and Combine callbacks can hop
+/// Holds a weak controller so notification and event callbacks can hop
 /// back to the main actor. Those callbacks are `@Sendable` and cannot capture
 /// the main-actor controller directly.
 private final class ControllerBox: @unchecked Sendable {
@@ -21,7 +21,6 @@ final class StatusItemController: NSObject {
     private let callbacks = ControllerBox()
     private var observers: [Any] = []
     private var outsideClickMonitor: Any?
-    private var cancellable: AnyCancellable?
 
     /// The model is built by the caller on the main actor. A default argument
     /// would be type-checked in a nonisolated context and cannot call this
@@ -37,13 +36,9 @@ final class StatusItemController: NSObject {
 
     func start() {
         let host = NSHostingController(rootView: UsagePopoverView(model: model))
-        // macOS 13.0+: keep preferredContentSize in sync with the SwiftUI layout.
         host.sizingOptions = .preferredContentSize
-        // safeAreaRegions is macOS 13.3+. Clearing it stops the container inset
-        // from shifting the card up. 13.0–13.2 size from fittingSize instead.
-        if #available(macOS 13.3, *) {
-            host.safeAreaRegions = []
-        }
+        // Clearing the container safe area stops the inset from shifting the card up.
+        host.safeAreaRegions = []
         host.view.wantsLayer = true
         hostingController = host
         popover.contentViewController = host
@@ -82,13 +77,7 @@ final class StatusItemController: NSObject {
             observers.append(monitor)
         }
 
-        cancellable = model.objectWillChange.sink { _ in
-            // objectWillChange runs before the new values are visible.
-            Task { @MainActor in
-                box.controller?.applyStatus()
-                box.controller?.resizePopover()
-            }
-        }
+        trackModel()
 
         Task { @MainActor in
             await model.bootstrap()
@@ -114,11 +103,7 @@ final class StatusItemController: NSObject {
     private func showPopover(relativeTo button: NSStatusBarButton) {
         model.optionHeld = NSEvent.modifierFlags.contains(.option)
         model.launchAtLogin = LaunchAtLogin.isEnabled
-        if #available(macOS 14.0, *) {
-            NSApp.activate()
-        } else {
-            NSApp.activate(ignoringOtherApps: true)
-        }
+        NSApp.activate()
         // Stay open when the system browser becomes active during sign-in.
         popover.behavior = .applicationDefined
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
@@ -248,14 +233,34 @@ final class StatusItemController: NSObject {
         }
     }
 
-    /// 13.3+ uses the hosting controller's preferred size (safe area cleared).
-    /// 13.0–13.2 use the view's fitting size, which does not need `safeAreaRegions`.
-    private func measuredContentSize(of host: NSHostingController<UsagePopoverView>) -> NSSize {
-        if #available(macOS 13.3, *) {
-            let preferred = host.preferredContentSize
-            if preferred.width > 2, preferred.height > 2 {
-                return preferred
+    /// Re-arm after every change. `withObservationTracking` fires once.
+    private func trackModel() {
+        withObservationTracking {
+            _ = model.snapshot?.usedPercent
+            _ = model.snapshot?.periodEnd
+            _ = model.snapshot?.fetchedAt
+            _ = model.isSignedIn
+            _ = model.isRefreshing
+            _ = model.signingIn
+            _ = model.deviceCode
+            _ = model.optionHeld
+            _ = model.launchAtLogin
+            _ = model.banner
+            _ = model.codeCopied
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.applyStatus()
+                self.resizePopover()
+                self.trackModel()
             }
+        }
+    }
+
+    private func measuredContentSize(of host: NSHostingController<UsagePopoverView>) -> NSSize {
+        let preferred = host.preferredContentSize
+        if preferred.width > 2, preferred.height > 2 {
+            return preferred
         }
         return host.view.fittingSize
     }

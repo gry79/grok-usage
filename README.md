@@ -94,7 +94,7 @@ Check, in particular, the Premium tier string, the Grok Bot product key, and whe
 
 ## Build and install
 
-Requirements: macOS 13 or later, and the Swift command-line tools (`xcode-select --install`). No third-party packages.
+Requirements: macOS 14 or later, and the Swift command-line tools (`xcode-select --install`). No third-party packages.
 
 ```bash
 git clone https://github.com/gry79/grok-usage.git

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build an ad-hoc signed Grok Usage.app without opening Xcode.
-# Run this on macOS 13 or later with the Swift command-line tools installed.
+# Run this on macOS 14 or later with the Swift command-line tools installed.
 set -euo pipefail
 
 cd "$(dirname "$0")"
