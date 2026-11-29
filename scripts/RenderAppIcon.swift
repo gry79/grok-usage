@@ -11,57 +11,53 @@ guard arguments.count == 3 else {
 
 let appURL = URL(fileURLWithPath: arguments[1])
 let outURL = URL(fileURLWithPath: arguments[2])
-let side = 1024
+let side: CGFloat = 1024
 let icon = NSWorkspace.shared.icon(forFile: appURL.path)
 icon.size = NSSize(width: side, height: side)
 
-guard let rep = NSBitmapImageRep(
-    bitmapDataPlanes: nil,
-    pixelsWide: side,
-    pixelsHigh: side,
-    bitsPerSample: 8,
-    samplesPerPixel: 4,
-    hasAlpha: true,
-    isPlanar: false,
-    colorSpaceName: .deviceRGB,
-    bytesPerRow: 0,
-    bitsPerPixel: 0
-) else {
-    fputs("Could not allocate a bitmap.\n", stderr)
-    exit(1)
+let canvas = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+    NSColor(calibratedWhite: 0.12, alpha: 1).setFill()
+    rect.fill()
+    icon.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1)
+    return true
 }
-rep.size = NSSize(width: side, height: side)
 
-NSGraphicsContext.saveGraphicsState()
-NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-NSColor(calibratedWhite: 0.12, alpha: 1).setFill()
-NSRect(x: 0, y: 0, width: side, height: side).fill()
-icon.draw(
-    in: NSRect(x: 0, y: 0, width: side, height: side),
-    from: .zero,
-    operation: .sourceOver,
-    fraction: 1
-)
-NSGraphicsContext.restoreGraphicsState()
-
-guard let png = rep.representation(using: .png, properties: [:]) else {
-    fputs("Could not encode the icon as PNG.\n", stderr)
+guard let tiff = canvas.tiffRepresentation,
+      let rep = NSBitmapImageRep(data: tiff),
+      let png = rep.representation(using: .png, properties: [:]) else {
+    fputs("Could not render the Finder icon.\n", stderr)
     exit(1)
 }
 do {
+    try FileManager.default.createDirectory(
+        at: outURL.deletingLastPathComponent(),
+        withIntermediateDirectories: true
+    )
     try png.write(to: outURL)
 } catch {
     fputs("Could not write \(outURL.path): \(error)\n", stderr)
     exit(1)
 }
 
+func sample(_ x: Int, _ y: Int) -> String {
+    guard let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else {
+        return "\(x),\(y)=nil"
+    }
+    return String(
+        format: "%d,%d=%.2f,%.2f,%.2f",
+        x, y, color.redComponent, color.greenComponent, color.blueComponent
+    )
+}
+
+let width = rep.pixelsWide
+let height = rep.pixelsHigh
 var white = 0
 var blue = 0
 var purple = 0
 var orange = 0
 var teal = 0
-for y in 0..<rep.pixelsHigh {
-    for x in 0..<rep.pixelsWide {
+for y in 0..<height {
+    for x in 0..<width {
         guard let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
         let r = color.redComponent
         let g = color.greenComponent
@@ -74,8 +70,16 @@ for y in 0..<rep.pixelsHigh {
     }
 }
 
-let summary = "white=\(white) blue=\(blue) purple=\(purple) orange=\(orange) teal=\(teal)"
+let summary = "pixels=\(width)x\(height) white=\(white) blue=\(blue) purple=\(purple) orange=\(orange) teal=\(teal)"
 print(summary)
+print(
+    [
+        sample(width / 2, height / 2),
+        sample(width / 2, height / 5),
+        sample(width * 3 / 4, height / 3),
+        sample(width / 8, height / 8),
+    ].joined(separator: " ")
+)
 if white < 400 || blue < 80 || purple < 20 || orange < 10 || teal < 10 {
     fputs("Rendered icon is missing the mark or the usage ring (\(summary)).\n", stderr)
     exit(1)
