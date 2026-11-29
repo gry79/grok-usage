@@ -11,14 +11,14 @@
         {
           "glass" : false,
           "hidden" : false,
-          "image-name" : "background.png",
-          "name" : "Background"
+          "image-name" : "foreground.png",
+          "name" : "Foreground"
         },
         {
           "glass" : false,
           "hidden" : false,
-          "image-name" : "foreground.png",
-          "name" : "Foreground"
+          "image-name" : "background.png",
+          "name" : "Background"
         }
       ],
       "name" : "Grok Usage",

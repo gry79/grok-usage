@@ -56,17 +56,30 @@ var blue = 0
 var purple = 0
 var orange = 0
 var teal = 0
-for y in 0..<height {
-    for x in 0..<width {
-        guard let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
-        let r = color.redComponent
-        let g = color.greenComponent
-        let b = color.blueComponent
-        if r > 0.85 && g > 0.85 && b > 0.85 { white += 1 }
-        if b > 0.75 && b > r + 0.35 && g > 0.30 && g < 0.75 { blue += 1 }
-        if r > 0.45 && r < 0.85 && g > 0.25 && g < 0.60 && b > 0.70 && b > g { purple += 1 }
-        if r > 0.75 && g > 0.35 && g < 0.75 && b < 0.45 && r > b { orange += 1 }
-        if r < 0.45 && g > 0.55 && b > 0.45 && g + b > r * 2 { teal += 1 }
+let bytesPerPixel = rep.samplesPerPixel
+let alphaFirst = rep.bitmapFormat.contains(.alphaFirst)
+if let bytes = rep.bitmapData {
+    for y in 0..<height {
+        for x in 0..<width {
+            let index = y * rep.bytesPerRow + x * bytesPerPixel
+            let r: Int
+            let g: Int
+            let b: Int
+            if alphaFirst {
+                r = Int(bytes[index + 1])
+                g = Int(bytes[index + 2])
+                b = Int(bytes[index + 3])
+            } else {
+                r = Int(bytes[index])
+                g = Int(bytes[index + 1])
+                b = Int(bytes[index + 2])
+            }
+            if r > 216 && g > 216 && b > 216 { white += 1 }
+            if b > 180 && b > r + 40 && g > 60 && g < 200 { blue += 1 }
+            if r > 110 && r < 220 && g > 60 && g < 170 && b > 170 { purple += 1 }
+            if r > 190 && g > 90 && g < 190 && b < 120 { orange += 1 }
+            if r < 120 && g > 150 && b > 130 { teal += 1 }
+        }
     }
 }
 
