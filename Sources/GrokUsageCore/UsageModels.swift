@@ -248,13 +248,74 @@ public enum PlanNameResolver {
     }
 }
 
-public enum UsageDateFormat {
-    public static func renews(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
-        format(date, template: "d MMM yyyy", locale: locale, timeZone: timeZone)
+/// Unicode date patterns from `config.json`. An empty or unusable pattern
+/// falls back. Display uses the pattern literally (the locale does not reorder
+/// it) and the local time zone. Month names and AM/PM follow `locale`.
+public enum DatePatterns {
+    public static func normalized(_ raw: String?, fallback: String) -> String {
+        guard let raw else { return fallback }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, isUsable(trimmed) else { return fallback }
+        return trimmed
     }
 
-    public static func resets(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
-        format(date, template: "d MMM", locale: locale, timeZone: timeZone)
+    static func isUsable(_ pattern: String) -> Bool {
+        let body = unquoted(pattern)
+        let hasDate = body.contains(where: { "yYuqQMLdD".contains($0) })
+        let hasHour = body.contains(where: { "HhK".contains($0) })
+        let hasMinute = body.contains("m")
+        let hasSecond = body.contains("s")
+        guard hasDate || (hasHour && (hasMinute || hasSecond)) else { return false }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        formatter.calendar = calendar
+        formatter.dateFormat = pattern
+        return !formatter.string(from: Date(timeIntervalSince1970: 1_700_000_000)).isEmpty
+    }
+
+    /// Drops single-quoted literals so a pattern of only text is rejected.
+    static func unquoted(_ pattern: String) -> String {
+        var result = ""
+        var quoted = false
+        var index = pattern.startIndex
+        while index < pattern.endIndex {
+            let character = pattern[index]
+            if character == "'" {
+                let next = pattern.index(after: index)
+                if quoted, next < pattern.endIndex, pattern[next] == "'" {
+                    index = pattern.index(after: next)
+                    continue
+                }
+                quoted.toggle()
+            } else if !quoted {
+                result.append(character)
+            }
+            index = pattern.index(after: index)
+        }
+        return result
+    }
+}
+
+public enum UsageDateFormat {
+    public static func renews(
+        _ date: Date,
+        pattern: String? = nil,
+        locale: Locale = .current,
+        timeZone: TimeZone = .current
+    ) -> String {
+        format(date, pattern: pattern, fallback: AppConfig.defaultRenewalDateFormat, locale: locale, timeZone: timeZone)
+    }
+
+    public static func resets(
+        _ date: Date,
+        pattern: String? = nil,
+        locale: Locale = .current,
+        timeZone: TimeZone = .current
+    ) -> String {
+        format(date, pattern: pattern, fallback: AppConfig.defaultDateFormat, locale: locale, timeZone: timeZone)
     }
 
     public static func clockTime(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
@@ -266,11 +327,21 @@ public enum UsageDateFormat {
         return formatter.string(from: date)
     }
 
-    private static func format(_ date: Date, template: String, locale: Locale, timeZone: TimeZone) -> String {
+    private static func format(
+        _ date: Date,
+        pattern: String?,
+        fallback: String,
+        locale: Locale,
+        timeZone: TimeZone
+    ) -> String {
+        let chosen = DatePatterns.normalized(pattern, fallback: fallback)
         let formatter = DateFormatter()
         formatter.locale = locale
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        formatter.calendar = calendar
         formatter.timeZone = timeZone
-        formatter.setLocalizedDateFormatFromTemplate(template)
+        formatter.dateFormat = chosen
         return formatter.string(from: date)
     }
 }

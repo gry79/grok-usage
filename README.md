@@ -24,8 +24,8 @@ The icon is a template image so macOS tints it for light and dark menu bars. The
 
 The popover is a dark rounded card:
 
-- Plan name, for example `Premium`, and the renewal date (`Renews 13 Oct 2027`). The name comes from `dominantPlan.surfaceNames.SURFACE_DISPLAY` on `https://grok.com/rest/subscriptions`. The renewal date is `billingPeriodEnd` on the newest active subscription.
-- A large `6% used`, with `Resets 1 Dec` on the right. The percent is `config.creditUsagePercent` from the credits billing payload. A missing percent is treated as 0. The reset date is `config.currentPeriod.end`, then `config.billingPeriodEnd`.
+- Plan name, for example `Premium`, and the renewal date (`Renews 13.10.2027`). The name comes from `dominantPlan.surfaceNames.SURFACE_DISPLAY` on `https://grok.com/rest/subscriptions`. The renewal date is `billingPeriodEnd` on the newest active subscription.
+- A large `6% used`, with `Resets 01.12.2026 17:58` on the right. The percent is `config.creditUsagePercent` from the credits billing payload. A missing percent is treated as 0. The reset instant is `config.currentPeriod.end`, then `config.billingPeriodEnd`. Both values are full timestamps (time of day, seconds, and a timezone offset). The popover shows them in the local time zone. The default reset pattern keeps minutes and drops seconds. The default renewal pattern shows the calendar date. Change either pattern in `config.json`; the next poll or **Refresh now** picks it up.
 - A thin segmented bar. Chat is purple, Grok Build is teal, Grok Bot is orange, Cursor is blue, and any other product is grey. Unknown product keys are shown as returned. Segments and the legend are ordered by share, largest first.
 - A legend such as `Cursor 20%  Chat 4%  Grok Bot 2%  Grok Build 1%`.
 - A footer derived from the period type. `USAGE_PERIOD_TYPE_WEEKLY` becomes `Weekly included usage`. Monthly and daily types have their own labels. If the type is missing, the app infers weekly or monthly from the period length, otherwise it says `Included usage`.
@@ -77,7 +77,7 @@ Everything lives under `~/.grok-usage/` (override with `GROK_USAGE_HOME`). The d
 
 | Path | Purpose |
 | --- | --- |
-| `config.json` | `{"pollIntervalSeconds":300}`. Created with that default the first time it is missing. Optional `oauthClientId` overrides the built-in public client id `b1a00492-073a-47ea-816f-4c329264a828`. A corrupt file is left as-is and the default interval is used until it parses again. |
+| `config.json` | `{"pollIntervalSeconds":300}`. Created with that default the first time it is missing. Optional `oauthClientId` overrides the built-in public client id `b1a00492-073a-47ea-816f-4c329264a828`. Optional `dateFormat` (default `dd.MM.yyyy HH:mm`) formats the reset line, and optional `renewalDateFormat` (default `dd.MM.yyyy`) formats the renewal line. Both are Unicode date patterns, shown in the local time zone. Month names follow the Mac's language. An empty or unusable pattern falls back to that default. A corrupt file is left as-is and the defaults are used until it parses again. |
 | `credentials.json` | Access token, refresh token, expiry. Not the Keychain, by choice. Not `~/.grok/auth.json`. |
 | `cache.json` | Last successful usage snapshot, shown immediately on the next launch. |
 | `grok-usage.log` | Auth steps. Tokens and authorization codes are not written. |

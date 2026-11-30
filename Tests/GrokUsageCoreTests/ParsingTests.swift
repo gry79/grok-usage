@@ -157,14 +157,77 @@ final class ParsingTests: XCTestCase {
         XCTAssertEqual(UsagePeriodKind.resolve(type: "USAGE_PERIOD_TYPE_SOMETHING_ELSE", start: nil, end: nil), .unspecified)
     }
 
-    func testEnglishDateTemplates() {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-        let renews = calendar.date(from: DateComponents(year: 2027, month: 10, day: 13))!
-        let resets = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1))!
-        let zone = TimeZone(secondsFromGMT: 0)!
-        XCTAssertEqual(UsageDateFormat.renews(renews, locale: Locale(identifier: "en_GB"), timeZone: zone), "13 Oct 2027")
-        XCTAssertEqual(UsageDateFormat.resets(resets, locale: Locale(identifier: "en_GB"), timeZone: zone), "1 Dec")
+    func testResetTimestampKeepsClockTime() throws {
+        let raw = "2026-12-01T16:58:30.187121+00:00"
+        let parsed = try BillingParser.parse(Data("""
+        {"config":{"currentPeriod":{"end":"\(raw)"}}}
+        """.utf8))
+        let instant = try XCTUnwrap(parsed.periodEnd)
+        let wholeSecond = try XCTUnwrap(ISO8601Parsing.date(from: "2026-12-01T16:58:30Z"))
+        XCTAssertEqual(instant.timeIntervalSince(wholeSecond), 0, accuracy: 1)
+        XCTAssertNil(ISO8601Parsing.date(from: "2026-12-01"))
+
+        let berlin = try XCTUnwrap(TimeZone(identifier: "Europe/Berlin"))
+        let posix = Locale(identifier: "en_US_POSIX")
+        XCTAssertEqual(
+            UsageDateFormat.resets(instant, locale: posix, timeZone: berlin),
+            "01.12.2026 17:58"
+        )
+        XCTAssertEqual(
+            UsageDateFormat.resets(instant, pattern: "dd.MM.yyyy HH:mm:ss", locale: posix, timeZone: berlin),
+            "01.12.2026 17:58:30"
+        )
+        XCTAssertEqual(
+            UsageDateFormat.resets(instant, pattern: "not a date", locale: posix, timeZone: berlin),
+            "01.12.2026 17:58"
+        )
+        XCTAssertEqual(
+            UsageDateFormat.resets(instant, pattern: "   ", locale: posix, timeZone: berlin),
+            "01.12.2026 17:58"
+        )
+    }
+
+    func testRenewalFormatAndLocalizedMonthName() throws {
+        let utc = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let renews = try XCTUnwrap(ISO8601Parsing.date(from: "2027-10-13T00:00:00.187121+00:00"))
+        let posix = Locale(identifier: "en_US_POSIX")
+        XCTAssertEqual(UsageDateFormat.renews(renews, locale: posix, timeZone: utc), "13.10.2027")
+        XCTAssertEqual(
+            UsageDateFormat.renews(renews, pattern: "yyyy-MM-dd HH:mm", locale: posix, timeZone: utc),
+            "2027-10-13 00:00"
+        )
+
+        let english = UsageDateFormat.renews(
+            renews,
+            pattern: "d MMM yyyy",
+            locale: Locale(identifier: "en_US"),
+            timeZone: utc
+        )
+        let french = UsageDateFormat.renews(
+            renews,
+            pattern: "d MMM yyyy",
+            locale: Locale(identifier: "fr_FR"),
+            timeZone: utc
+        )
+        XCTAssertEqual(english, "13 Oct 2027")
+        XCTAssertNotEqual(english, french)
+        XCTAssertTrue(french.lowercased().contains("oct"))
+    }
+
+    func testDateFormatConfigFallsBack() throws {
+        let missing = try XCTUnwrap(ConfigStore.parse(Data(#"{"pollIntervalSeconds":300}"#.utf8)))
+        XCTAssertEqual(missing.dateFormat, AppConfig.defaultDateFormat)
+        XCTAssertEqual(missing.renewalDateFormat, AppConfig.defaultRenewalDateFormat)
+
+        let custom = try XCTUnwrap(ConfigStore.parse(Data(
+            #"{"dateFormat":"yyyy-MM-dd HH:mm","renewalDateFormat":"'on' d MMM yyyy"}"#.utf8
+        )))
+        XCTAssertEqual(custom.dateFormat, "yyyy-MM-dd HH:mm")
+        XCTAssertEqual(custom.renewalDateFormat, "'on' d MMM yyyy")
+
+        let blank = try XCTUnwrap(ConfigStore.parse(Data(#"{"dateFormat":"  ","renewalDateFormat":"hello"}"#.utf8)))
+        XCTAssertEqual(blank.dateFormat, "dd.MM.yyyy HH:mm")
+        XCTAssertEqual(blank.renewalDateFormat, "dd.MM.yyyy")
     }
 
     func testBelowOnePercent() {
