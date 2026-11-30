@@ -17,6 +17,10 @@ final class UsageModel {
     var deviceCode: String?
     var deviceURL: URL?
     var codeCopied = false
+    /// Resolved reset pattern from `config.json`. Reloaded on every refresh.
+    var dateFormat = AppConfig.defaultDateFormat
+    /// Resolved renewal pattern from `config.json`. Reloaded on every refresh.
+    var renewalDateFormat = AppConfig.defaultRenewalDateFormat
 
     @ObservationIgnored private let paths: AppPaths
     @ObservationIgnored private let client: URLSessionHTTPClient
@@ -48,6 +52,7 @@ final class UsageModel {
 
     func bootstrap() async {
         launchAtLogin = LaunchAtLogin.isEnabled
+        await reloadDateFormats()
         do {
             if let stored = try await credentials.load() {
                 isSignedIn = !stored.accessToken.isEmpty
@@ -68,7 +73,15 @@ final class UsageModel {
         (try? await config.load())?.pollIntervalSeconds ?? AppConfig.defaultPollIntervalSeconds
     }
 
+    /// Re-reads `dateFormat` and `renewalDateFormat` so an edit applies on the next refresh.
+    func reloadDateFormats() async {
+        let loaded = try? await config.load()
+        dateFormat = loaded?.dateFormat ?? AppConfig.defaultDateFormat
+        renewalDateFormat = loaded?.renewalDateFormat ?? AppConfig.defaultRenewalDateFormat
+    }
+
     func refresh() async {
+        await reloadDateFormats()
         refreshGeneration += 1
         let generation = refreshGeneration
         isRefreshing = true

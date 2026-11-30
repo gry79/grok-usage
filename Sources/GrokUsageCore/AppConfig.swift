@@ -6,18 +6,33 @@ import Foundation
 public struct AppConfig: Equatable, Sendable {
     public static let defaultPollIntervalSeconds = 300
     public static let minimumPollIntervalSeconds = 60
+    /// Reset line. The billing timestamp includes a time of day; minutes are the default precision.
+    public static let defaultDateFormat = "dd.MM.yyyy HH:mm"
+    /// Renewal line. The same timestamp parser applies, and the default shows the calendar date.
+    public static let defaultRenewalDateFormat = "dd.MM.yyyy"
 
     public var pollIntervalSeconds: Int
     /// Optional override from `config.json`. `nil` means use `OAuthEndpoints.clientID`.
     public var oauthClientId: String?
+    /// Unicode date pattern for the reset line. Always a usable pattern.
+    public var dateFormat: String
+    /// Unicode date pattern for the renewal line. Always a usable pattern.
+    public var renewalDateFormat: String
 
-    public init(pollIntervalSeconds: Int, oauthClientId: String? = nil) {
+    public init(
+        pollIntervalSeconds: Int,
+        oauthClientId: String? = nil,
+        dateFormat: String? = nil,
+        renewalDateFormat: String? = nil
+    ) {
         self.pollIntervalSeconds = Self.clamp(pollIntervalSeconds)
         let trimmed = oauthClientId?.trimmingCharacters(in: .whitespacesAndNewlines)
         self.oauthClientId = (trimmed?.isEmpty == false) ? trimmed : nil
+        self.dateFormat = DatePatterns.normalized(dateFormat, fallback: Self.defaultDateFormat)
+        self.renewalDateFormat = DatePatterns.normalized(renewalDateFormat, fallback: Self.defaultRenewalDateFormat)
     }
 
-    public static let `default` = AppConfig(pollIntervalSeconds: defaultPollIntervalSeconds, oauthClientId: nil)
+    public static let `default` = AppConfig(pollIntervalSeconds: defaultPollIntervalSeconds)
 
     public static func clamp(_ seconds: Int) -> Int {
         max(minimumPollIntervalSeconds, seconds)
@@ -62,7 +77,9 @@ public actor ConfigStore {
         }
         return AppConfig(
             pollIntervalSeconds: seconds,
-            oauthClientId: JSONValues.string(root["oauthClientId"])
+            oauthClientId: JSONValues.string(root["oauthClientId"]),
+            dateFormat: JSONValues.string(root["dateFormat"]),
+            renewalDateFormat: JSONValues.string(root["renewalDateFormat"])
         )
     }
 

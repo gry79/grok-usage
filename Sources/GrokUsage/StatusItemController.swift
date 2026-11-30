@@ -196,8 +196,8 @@ final class StatusItemController: NSObject {
             if let end = snapshot.periodEnd {
                 button.toolTip = PercentText.used(snapshot.usedPercent) + " · " + L.format(
                     "Resets %@",
-                    comment: "Reset date. The argument is a short date such as 1 Dec.",
-                    UsageDateFormat.resets(end)
+                    comment: "Reset time. The argument is a local date and time such as 01.12.2026 17:58.",
+                    UsageDateFormat.resets(end, pattern: model.dateFormat)
                 )
             } else {
                 button.toolTip = PercentText.used(snapshot.usedPercent)
@@ -235,6 +235,8 @@ final class StatusItemController: NSObject {
             _ = model.signingIn
             _ = model.deviceCode
             _ = model.launchAtLogin
+            _ = model.dateFormat
+            _ = model.renewalDateFormat
             _ = model.banner
             _ = model.codeCopied
         } onChange: { [weak self] in

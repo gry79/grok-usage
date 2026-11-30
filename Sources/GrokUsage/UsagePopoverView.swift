@@ -13,7 +13,7 @@ struct UsagePopoverView: View {
             Divider().background(Color.white.opacity(0.08))
             actions
         }
-        .frame(width: 320)
+        .frame(width: 360)
         .background(GrokPalette.background)
     }
 
@@ -47,12 +47,14 @@ struct UsagePopoverView: View {
                 if let renews = snapshot.renewsAt {
                     Text(L.format(
                         "Renews %@",
-                        comment: "Subscription renewal date. The argument is a date such as 13 Oct 2027.",
-                        UsageDateFormat.renews(renews)
+                        comment: "Subscription renewal date. The argument is a local date such as 13.10.2027.",
+                        UsageDateFormat.renews(renews, pattern: model.renewalDateFormat)
                     ))
                     .font(.subheadline)
                     .foregroundStyle(GrokPalette.secondary)
                     .multilineTextAlignment(.trailing)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
                 }
             }
             HStack(alignment: .firstTextBaseline) {
@@ -63,11 +65,15 @@ struct UsagePopoverView: View {
                 if let resets = snapshot.periodEnd {
                     Text(L.format(
                         "Resets %@",
-                        comment: "Reset date. The argument is a short date such as 1 Dec.",
-                        UsageDateFormat.resets(resets)
+                        comment: "Reset time. The argument is a local date and time such as 01.12.2026 17:58.",
+                        UsageDateFormat.resets(resets, pattern: model.dateFormat)
                     ))
                     .font(.subheadline)
                     .foregroundStyle(GrokPalette.secondary)
+                    .multilineTextAlignment(.trailing)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
             UsageBar(snapshot: snapshot)
