@@ -126,6 +126,7 @@ public enum UsagePeriodKind: String, Equatable, Sendable {
 
 public enum ProductKind: String, Equatable, Sendable {
     case chat
+    case voice
     case build
     case bot
     case cursor
@@ -137,7 +138,7 @@ public struct ProductShare: Equatable, Sendable, Identifiable {
     public var usagePercent: Double
     public var kind: ProductKind
     /// English product label. Known products use the dashboard names.
-    /// Unknown products keep the raw API key.
+    /// Unknown products use a spaced reading of the API key.
     public var label: String
 
     public var id: String { key }
@@ -159,6 +160,10 @@ public enum ProductCatalog {
             return .build
         case "grokbot", "bot":
             return .bot
+        // The credits payload names this product "GrokVoice". Underscores and
+        // spaces collapse to the same key.
+        case "grokvoice", "voice":
+            return .voice
         // Dashboard product "Cursor". The credits payload uses that name, or the
         // numeric product code 10.
         case "cursor", "grokcursor", "10":
@@ -171,10 +176,42 @@ public enum ProductCatalog {
     public static func label(for raw: String, kind: ProductKind) -> String {
         switch kind {
         case .chat: return "Chat"
+        case .voice: return "Voice"
         case .build: return "Grok Build"
         case .bot: return "Grok Bot"
         case .cursor: return "Cursor"
-        case .unknown: return raw
+        case .unknown: return readableName(raw)
+        }
+    }
+
+    /// `GrokImagine` becomes `Grok Imagine`. Separators such as `_` become spaces.
+    static func readableName(_ raw: String) -> String {
+        var spaced = ""
+        var previous: Character?
+        for character in raw.trimmingCharacters(in: .whitespacesAndNewlines) {
+            if character == "_" || character == "-" {
+                spaced.append(" ")
+                previous = " "
+                continue
+            }
+            if let previous, previous.isLetter, character.isUppercase, previous.isLowercase {
+                spaced.append(" ")
+            }
+            spaced.append(character)
+            previous = character
+        }
+        return spaced.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// Equal shares follow the grok.com legend: Chat, Voice, Grok Bot, then the rest.
+    private static func displayRank(_ kind: ProductKind) -> Int {
+        switch kind {
+        case .chat: return 0
+        case .voice: return 1
+        case .bot: return 2
+        case .build: return 3
+        case .cursor: return 4
+        case .unknown: return 5
         }
     }
 
@@ -191,6 +228,11 @@ public enum ProductCatalog {
         .sorted { lhs, rhs in
             if lhs.usagePercent != rhs.usagePercent {
                 return lhs.usagePercent > rhs.usagePercent
+            }
+            let leftRank = displayRank(lhs.kind)
+            let rightRank = displayRank(rhs.kind)
+            if leftRank != rightRank {
+                return leftRank < rightRank
             }
             return lhs.label.localizedCaseInsensitiveCompare(rhs.label) == .orderedAscending
         }

@@ -133,6 +133,18 @@
         }
       }
     },
+    "Voice": {
+      "comment": "Voice share of included usage.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice"
+          }
+        }
+      }
+    },
     "Cursor": {
       "comment": "Cursor share of included usage.",
       "extractionState": "manual",

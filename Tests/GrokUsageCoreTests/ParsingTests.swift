@@ -69,10 +69,31 @@ final class ParsingTests: XCTestCase {
         XCTAssertEqual(ProductCatalog.kind(for: numeric?.products.first?.product ?? ""), .cursor)
     }
 
-    func testUnknownProductKeepsRawName() {
+    func testUnknownProductSplitsCamelCase() {
         let shares = ProductCatalog.shares([ProductUsage(product: "GrokImagine", usagePercent: 2)])
         XCTAssertEqual(shares.first?.kind, .unknown)
-        XCTAssertEqual(shares.first?.label, "GrokImagine")
+        XCTAssertEqual(shares.first?.label, "Grok Imagine")
+        XCTAssertEqual(ProductCatalog.label(for: "GROK_SOMETHING", kind: .unknown), "GROK SOMETHING")
+    }
+
+    func testGrokVoiceMatchesDashboardNameAndOrder() {
+        XCTAssertEqual(ProductCatalog.kind(for: "GrokVoice"), .voice)
+        XCTAssertEqual(ProductCatalog.kind(for: "GROK_VOICE"), .voice)
+        XCTAssertEqual(ProductCatalog.kind(for: "grok voice"), .voice)
+        XCTAssertEqual(ProductCatalog.label(for: "GrokVoice", kind: .voice), "Voice")
+        let shares = ProductCatalog.visibleShares([
+            ProductUsage(product: "GrokBot", usagePercent: 1),
+            ProductUsage(product: "GrokVoice", usagePercent: 1),
+            ProductUsage(product: "GrokChat", usagePercent: 1),
+        ])
+        XCTAssertEqual(shares.map(\.label), ["Chat", "Voice", "Grok Bot"])
+        XCTAssertEqual(shares.map(\.kind), [.chat, .voice, .bot])
+        let segments = ProductCatalog.barSegments(products: [
+            ProductUsage(product: "GrokVoice", usagePercent: 1),
+            ProductUsage(product: "GrokChat", usagePercent: 1),
+            ProductUsage(product: "GrokBot", usagePercent: 1),
+        ])
+        XCTAssertEqual(segments.map(\.kind), [.chat, .voice, .bot])
     }
 
     func testStringAndIntegerPercents() throws {
