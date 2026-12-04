@@ -41,4 +41,13 @@ enum JSONValues {
         guard let double = double(value), double.isFinite else { return nil }
         return Int(double.rounded())
     }
+
+    /// JSON `true` / `false` only. Numbers are not booleans; on Linux `0` and `1`
+    /// also satisfy `is Bool`, so the type name is the check.
+    static func bool(_ value: Any?) -> Bool? {
+        guard let value, !(value is NSNull) else { return nil }
+        let typeName = String(describing: type(of: value))
+        guard typeName.contains("Boolean"), let number = value as? NSNumber else { return nil }
+        return number.boolValue
+    }
 }
