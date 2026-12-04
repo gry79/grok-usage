@@ -62,6 +62,8 @@ enum ProductText {
             return L.tr("Grok Build", comment: "Grok Build share of included usage.")
         case .bot:
             return L.tr("Grok Bot", comment: "Grok Bot share of included usage.")
+        case .voice:
+            return L.tr("Voice", comment: "Voice share of included usage.")
         case .cursor:
             return L.tr("Cursor", comment: "Cursor share of included usage.")
         case .unknown:

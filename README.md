@@ -26,8 +26,8 @@ The popover is a dark rounded card:
 
 - Plan name, for example `Premium`, and the renewal date (`Renews 13.10.2027`). The name comes from `dominantPlan.surfaceNames.SURFACE_DISPLAY` on `https://grok.com/rest/subscriptions`. The renewal date is `billingPeriodEnd` on the newest active subscription.
 - A large `6% used`, with `Resets 01.12.2026 17:58` on the right. The percent is `config.creditUsagePercent` from the credits billing payload. A missing percent is treated as 0. The reset instant is `config.currentPeriod.end`, then `config.billingPeriodEnd`. Both values are full timestamps (time of day, seconds, and a timezone offset). The popover shows them in the local time zone. The default reset pattern keeps minutes and drops seconds. The default renewal pattern shows the calendar date. Change either pattern in `config.json`; the next poll or **Refresh now** picks it up.
-- A thin segmented bar. Chat is purple, Grok Build is teal, Grok Bot is orange, Cursor is blue, and any other product is grey. Unknown product keys are shown as returned. Segments and the legend are ordered by share, largest first.
-- A legend such as `Cursor 20%  Chat 4%  Grok Bot 2%  Grok Build 1%`.
+- A thin segmented bar. Chat is purple, Voice is blue (`#1D82F5`), Grok Bot is orange, Grok Build is teal, and Cursor is a deeper blue (`#3B6CFF`) so it stays distinct from Voice when both are in the same period. Any other product is grey. An unknown key such as `GrokImagine` is shown as `Grok Imagine`. Segments and the legend are ordered by share, largest first. Equal shares follow Chat, Voice, Grok Bot, then the other known products.
+- A legend such as `Chat 1%  Voice 1%  Grok Bot 1%`, or `Cursor 20%  Chat 4%  Grok Bot 2%  Grok Build 1%` when the shares differ.
 - A footer derived from the period type. `USAGE_PERIOD_TYPE_WEEKLY` becomes `Weekly included usage`. Monthly and daily types have their own labels. If the type is missing, the app infers weekly or monthly from the period length, otherwise it says `Included usage`.
 - The last successful update time, or an error line when the latest refresh failed. The last good snapshot stays on screen during a transient error.
 
