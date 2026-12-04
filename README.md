@@ -71,13 +71,19 @@ Unknown tier and product strings are shown raw. Parsing accepts missing fields, 
 
 A normal poll is two requests. The default interval is 5 minutes (`pollIntervalSeconds` defaults to 300 and cannot be set below 60). `config.json` is read from disk on every poll and on **Refresh now**, and the timer is rescheduled from that value, so an edit applies without restarting the app. The app also refreshes when the Mac wakes from sleep.
 
+## Updates
+
+Shortly after launch, and then every `updateCheckIntervalHours` (default 6, minimum 1), the app asks `https://api.github.com/repos/gry79/grok-usage/releases/latest` for a newer stable release. That request is on its own timer. It does not run on the usage poll or on **Refresh now**. The next wait uses the interval read at the end of the previous check, so a new value applies without restarting. `updateCheck: false` stops those automatic requests.
+
+The menu row directly above **Quit** is **Check for Updates**. It runs even when automatic checks are off. While it runs the row says **Checking for Updates…** and cannot be clicked. If this copy is current, it says **You're up to date** for about 3 seconds, then returns to **Check for Updates**. If GitHub cannot be reached, it says **Update check failed** for about 3 seconds, then returns. A newer `tag_name` replaces that row with **Update to v1.2.3** (the published tag). Choosing it opens the release page, or `https://github.com/gry79/grok-usage/releases/latest` when the payload has no page URL. Drafts and prereleases are ignored. Versions compare numerically (`1.0.10` is newer than `1.0.9`; a missing patch is zero). Automatic failures are written to `grok-usage.log` and leave the last known row in place.
+
 ## Files
 
 Everything lives under `~/.grok-usage/` (override with `GROK_USAGE_HOME`). The directory is mode `0700`. Files are mode `0600`, applied again on every write. Symlinks are refused so a credential write cannot be redirected.
 
 | Path | Purpose |
 | --- | --- |
-| `config.json` | `{"pollIntervalSeconds":300}`. Created with that default the first time it is missing. Optional `oauthClientId` overrides the built-in public client id `b1a00492-073a-47ea-816f-4c329264a828`. Optional `dateFormat` (default `dd.MM.yyyy HH:mm`) formats the reset line, and optional `renewalDateFormat` (default `dd.MM.yyyy`) formats the renewal line. Both are Unicode date patterns, shown in the local time zone. Month names follow the Mac's language. An empty or unusable pattern falls back to that default. A corrupt file is left as-is and the defaults are used until it parses again. |
+| `config.json` | `{"pollIntervalSeconds":300}`. Created with that default the first time it is missing. Optional `oauthClientId` overrides the built-in public client id `b1a00492-073a-47ea-816f-4c329264a828`. Optional `dateFormat` (default `dd.MM.yyyy HH:mm`) formats the reset line, and optional `renewalDateFormat` (default `dd.MM.yyyy`) formats the renewal line. Both are Unicode date patterns, shown in the local time zone. Month names follow the Mac's language. An empty or unusable pattern falls back to that default. Optional `updateCheck` (default `true`) and `updateCheckIntervalHours` (default `6`, minimum `1`) control the GitHub release check. A corrupt file is left as-is and the defaults are used until it parses again. |
 | `credentials.json` | Access token, refresh token, expiry. Not the Keychain, by choice. Not `~/.grok/auth.json`. |
 | `cache.json` | Last successful usage snapshot, shown immediately on the next launch. |
 | `grok-usage.log` | Auth steps. Tokens and authorization codes are not written. |

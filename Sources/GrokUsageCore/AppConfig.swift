@@ -10,6 +10,8 @@ public struct AppConfig: Equatable, Sendable {
     public static let defaultDateFormat = "dd.MM.yyyy HH:mm"
     /// Renewal line. The same timestamp parser applies, and the default shows the calendar date.
     public static let defaultRenewalDateFormat = "dd.MM.yyyy"
+    public static let defaultUpdateCheckIntervalHours = 6
+    public static let minimumUpdateCheckIntervalHours = 1
 
     public var pollIntervalSeconds: Int
     /// Optional override from `config.json`. `nil` means use `OAuthEndpoints.clientID`.
@@ -18,18 +20,27 @@ public struct AppConfig: Equatable, Sendable {
     public var dateFormat: String
     /// Unicode date pattern for the renewal line. Always a usable pattern.
     public var renewalDateFormat: String
+    /// When false, the app does not ask GitHub for a newer release.
+    public var updateCheck: Bool
+    /// Hours between GitHub release checks. At least one hour.
+    public var updateCheckIntervalHours: Int
 
     public init(
         pollIntervalSeconds: Int,
         oauthClientId: String? = nil,
         dateFormat: String? = nil,
-        renewalDateFormat: String? = nil
+        renewalDateFormat: String? = nil,
+        updateCheck: Bool = true,
+        updateCheckIntervalHours: Int? = nil
     ) {
         self.pollIntervalSeconds = Self.clamp(pollIntervalSeconds)
         let trimmed = oauthClientId?.trimmingCharacters(in: .whitespacesAndNewlines)
         self.oauthClientId = (trimmed?.isEmpty == false) ? trimmed : nil
         self.dateFormat = DatePatterns.normalized(dateFormat, fallback: Self.defaultDateFormat)
         self.renewalDateFormat = DatePatterns.normalized(renewalDateFormat, fallback: Self.defaultRenewalDateFormat)
+        self.updateCheck = updateCheck
+        let hours = updateCheckIntervalHours ?? Self.defaultUpdateCheckIntervalHours
+        self.updateCheckIntervalHours = max(Self.minimumUpdateCheckIntervalHours, hours)
     }
 
     public static let `default` = AppConfig(pollIntervalSeconds: defaultPollIntervalSeconds)
@@ -79,7 +90,9 @@ public actor ConfigStore {
             pollIntervalSeconds: seconds,
             oauthClientId: JSONValues.string(root["oauthClientId"]),
             dateFormat: JSONValues.string(root["dateFormat"]),
-            renewalDateFormat: JSONValues.string(root["renewalDateFormat"])
+            renewalDateFormat: JSONValues.string(root["renewalDateFormat"]),
+            updateCheck: JSONValues.bool(root["updateCheck"]) ?? true,
+            updateCheckIntervalHours: JSONValues.int(root["updateCheckIntervalHours"])
         )
     }
 

@@ -325,6 +325,66 @@
         }
       }
     },
+    "Check for Updates": {
+      "comment": "Looks for a newer GitHub release.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates"
+          }
+        }
+      }
+    },
+    "Checking for Updates…": {
+      "comment": "Shown while a manual update check is running.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking for Updates…"
+          }
+        }
+      }
+    },
+    "You're up to date": {
+      "comment": "Shown briefly after a manual update check finds no newer release.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're up to date"
+          }
+        }
+      }
+    },
+    "Update check failed": {
+      "comment": "Shown briefly when a manual update check cannot reach GitHub.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update check failed"
+          }
+        }
+      }
+    },
+    "Update to %@": {
+      "comment": "Opens the newer GitHub release. The argument is a tag such as v1.2.3.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update to %@"
+          }
+        }
+      }
+    },
     "Quit": {
       "comment": "Quits the menu bar app.",
       "extractionState": "manual",
