@@ -266,13 +266,16 @@ enum GrokPalette {
     static let secondary = Color(white: 0.62)
     static let track = Color(white: 0.18)
     static let error = Color(red: 0.95, green: 0.47, blue: 0.36)
-    static let chat = Color(red: 0.62, green: 0.40, blue: 0.95)
-    static let build = Color(red: 0.18, green: 0.78, blue: 0.71)
-    static let bot = Color(red: 0.96, green: 0.57, blue: 0.24)
-    /// grok.com Voice blue, #1D82F5. The same azure previously used for Cursor.
-    static let voice = Color(red: 29.0 / 255.0, green: 130.0 / 255.0, blue: 245.0 / 255.0)
-    /// Deeper blue so Cursor stays distinct when Voice is also in the period.
-    static let cursor = Color(red: 59.0 / 255.0, green: 108.0 / 255.0, blue: 255.0 / 255.0)
+    /// #905AFE. Same sRGB value in light and dark mode.
+    static let chat = Color(red: 144.0 / 255.0, green: 90.0 / 255.0, blue: 254.0 / 255.0)
+    /// #22C55E. Green, so it is not the Voice teal.
+    static let build = Color(red: 34.0 / 255.0, green: 197.0 / 255.0, blue: 94.0 / 255.0)
+    /// #FF9800.
+    static let bot = Color(red: 255.0 / 255.0, green: 152.0 / 255.0, blue: 0.0 / 255.0)
+    /// #14B8A6. Teal, distinct from Cursor blue.
+    static let voice = Color(red: 20.0 / 255.0, green: 184.0 / 255.0, blue: 166.0 / 255.0)
+    /// #0D84FE.
+    static let cursor = Color(red: 13.0 / 255.0, green: 132.0 / 255.0, blue: 254.0 / 255.0)
     static let unknown = Color(white: 0.55)
 
     static func color(for kind: ProductKind) -> Color {
