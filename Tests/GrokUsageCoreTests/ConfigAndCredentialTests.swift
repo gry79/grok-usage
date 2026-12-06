@@ -117,6 +117,38 @@ final class ConfigAndCredentialTests: XCTestCase {
         XCTAssertFalse(SecureFile.isGrokCLIAuthFile(root.appendingPathComponent("credentials.json")))
     }
 
+    func testUpdateConfigDefaultsAndClamp() throws {
+        let missing = try XCTUnwrap(ConfigStore.parse(Data(#"{"pollIntervalSeconds":300}"#.utf8)))
+        XCTAssertTrue(missing.updateCheck)
+        XCTAssertEqual(missing.updateCheckIntervalHours, 6)
+        XCTAssertFalse(missing.automaticallyDownloadsUpdates)
+
+        let off = try XCTUnwrap(ConfigStore.parse(Data(#"{"updateCheck":false,"updateCheckIntervalHours":0,"automaticallyDownloadsUpdates":true}"#.utf8)))
+        XCTAssertFalse(off.updateCheck)
+        XCTAssertEqual(off.updateCheckIntervalHours, 1)
+        XCTAssertTrue(off.automaticallyDownloadsUpdates)
+
+        let custom = try XCTUnwrap(ConfigStore.parse(Data(#"{"updateCheck":true,"updateCheckIntervalHours":12}"#.utf8)))
+        XCTAssertTrue(custom.updateCheck)
+        XCTAssertEqual(custom.updateCheckIntervalHours, 12)
+        XCTAssertFalse(custom.automaticallyDownloadsUpdates)
+    }
+
+    func testSparkleInfoPlist() throws {
+        let url = URL(fileURLWithPath: "App/Info.plist")
+        let root = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any]
+        let plist = try XCTUnwrap(root)
+        XCTAssertEqual(
+            plist["SUFeedURL"] as? String,
+            "https://github.com/gry79/grok-usage/releases/latest/download/appcast.xml"
+        )
+        let publicKey = try XCTUnwrap(plist["SUPublicEDKey"] as? String)
+        XCTAssertFalse(publicKey.isEmpty)
+        XCTAssertEqual(boolValue(plist["SUEnableAutomaticChecks"]), true)
+        XCTAssertEqual(intValue(plist["SUScheduledCheckInterval"]), 21_600)
+        XCTAssertEqual(plist["LSMinimumSystemVersion"] as? String, "14.0")
+    }
+
     func testLivePathsIgnoreGrokCLIHome() {
         let home = URL(fileURLWithPath: "/Users/example", isDirectory: true)
         let paths = AppPaths.live(environment: [:], home: home)
@@ -125,6 +157,18 @@ final class ConfigAndCredentialTests: XCTestCase {
         XCTAssertFalse(SecureFile.isGrokCLIAuthFile(paths.credentialsFile))
         let custom = AppPaths.live(environment: ["GROK_USAGE_HOME": "/tmp/grok-usage-home"], home: home)
         XCTAssertEqual(custom.root.path, "/tmp/grok-usage-home")
+    }
+
+    private func intValue(_ value: Any?) -> Int? {
+        if let value = value as? Int { return value }
+        if let value = value as? NSNumber { return value.intValue }
+        return nil
+    }
+
+    private func boolValue(_ value: Any?) -> Bool? {
+        if let value = value as? Bool { return value }
+        if let value = value as? NSNumber { return value.boolValue }
+        return nil
     }
 
     private func mode(_ url: URL) throws -> Int {

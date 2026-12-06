@@ -73,9 +73,27 @@ A normal poll is two requests. The default interval is 5 minutes (`pollIntervalS
 
 ## Updates
 
-Shortly after launch, and then every `updateCheckIntervalHours` (default 6, minimum 1), the app asks `https://api.github.com/repos/gry79/grok-usage/releases/latest` for a newer stable release. That request is on its own timer. It does not run on the usage poll or on **Refresh now**. The next wait uses the interval read at the end of the previous check, so a new value applies without restarting. `updateCheck: false` stops those automatic requests.
+Updates use [Sparkle 2](https://sparkle-project.org) (`SPUStandardUpdaterController`). The feed is the `appcast.xml` asset on the latest GitHub Release:
 
-The menu row directly above **Quit** is **Check for Updates**. It runs even when automatic checks are off. While it runs the row says **Checking for Updates…** and cannot be clicked. If this copy is current, it says **You're up to date** for about 3 seconds, then returns to **Check for Updates**. If GitHub cannot be reached, it says **Update check failed** for about 3 seconds, then returns. A newer `tag_name` replaces that row with **Update to v1.2.3** (the published tag). Choosing it opens the release page, or `https://github.com/gry79/grok-usage/releases/latest` when the payload has no page URL. Drafts and prereleases are ignored. Versions compare numerically (`1.0.10` is newer than `1.0.9`; a missing patch is zero). Automatic failures are written to `grok-usage.log` and leave the last known row in place.
+`https://github.com/gry79/grok-usage/releases/latest/download/appcast.xml`
+
+That URL stays on the newest release, and the same release carries the stapled zip Sparkle installs. A GitHub Pages site would be a second publish step for a file the release workflow already uploads.
+
+Sparkle compares `CFBundleVersion` (`sparkle:version` in the appcast) with the running app. `./build.sh` sets that from the tag: `v1.0.7` becomes `1.0.7`, and `v1.0.8` becomes `1.0.8`. Each tag has to produce a higher `CFBundleVersion` than the one already shipped. Plain `vX.Y.Z` tags do.
+
+`config.json` is read on launch, on every usage poll, and on **Refresh now**. A changed value is applied then, so the app does not need a restart.
+
+| Key | Default | Sparkle setting |
+| --- | --- | --- |
+| `updateCheck` | `true` | `automaticallyChecksForUpdates` |
+| `updateCheckIntervalHours` | `6` (minimum `1`) | `updateCheckInterval`, in seconds |
+| `automaticallyDownloadsUpdates` | `false` | `automaticallyDownloadsUpdates` |
+
+With `automaticallyDownloadsUpdates` left false, Sparkle's standard window asks before it downloads and again before it installs. Set it to `true` to download in the background while automatic checks are on. Installation still uses that window.
+
+The row directly above **Quit** is **Check for Updates…**. It calls Sparkle's `checkForUpdates`, including when `updateCheck` is false. Sparkle's own window shows progress and the result.
+
+**Launch at login** stays registered across a Sparkle update of the copy in `/Applications`. `SMAppService.mainApp` is tied to the bundle id `com.gry79.grok-usage`, that path, and the Developer ID team, and an in-place update keeps all three. If the updated app is a different copy, the app moves, or the signature changes between ad-hoc and Developer ID, macOS can drop the login item. Toggle **Launch at login** off and on again.
 
 ## Files
 
@@ -83,7 +101,7 @@ Everything lives under `~/.grok-usage/` (override with `GROK_USAGE_HOME`). The d
 
 | Path | Purpose |
 | --- | --- |
-| `config.json` | `{"pollIntervalSeconds":300}`. Created with that default the first time it is missing. Optional `oauthClientId` overrides the built-in public client id `b1a00492-073a-47ea-816f-4c329264a828`. Optional `dateFormat` (default `dd.MM.yyyy HH:mm`) formats the reset line, and optional `renewalDateFormat` (default `dd.MM.yyyy`) formats the renewal line. Both are Unicode date patterns, shown in the local time zone. Month names follow the Mac's language. An empty or unusable pattern falls back to that default. Optional `updateCheck` (default `true`) and `updateCheckIntervalHours` (default `6`, minimum `1`) control the GitHub release check. A corrupt file is left as-is and the defaults are used until it parses again. |
+| `config.json` | `{"pollIntervalSeconds":300}`. Created with that default the first time it is missing. Optional `oauthClientId` overrides the built-in public client id `b1a00492-073a-47ea-816f-4c329264a828`. Optional `dateFormat` (default `dd.MM.yyyy HH:mm`) formats the reset line, and optional `renewalDateFormat` (default `dd.MM.yyyy`) formats the renewal line. Both are Unicode date patterns, shown in the local time zone. Month names follow the Mac's language. An empty or unusable pattern falls back to that default. Optional `updateCheck` (default `true`), `updateCheckIntervalHours` (default `6`, minimum `1`), and `automaticallyDownloadsUpdates` (default `false`) control Sparkle. They are re-read on every poll and on **Refresh now**. A corrupt file is left as-is and the defaults are used until it parses again. |
 | `credentials.json` | Access token, refresh token, expiry. Not the Keychain, by choice. Not `~/.grok/auth.json`. |
 | `cache.json` | Last successful usage snapshot, shown immediately on the next launch. |
 | `grok-usage.log` | Auth steps. Tokens and authorization codes are not written. |
@@ -115,7 +133,7 @@ The checksum file is attached to the same release. Replace the file name with th
 
 ## Build and install
 
-Requirements: macOS 14 or later, and the Swift command-line tools (`xcode-select --install`). No third-party packages.
+Requirements: macOS 14 or later, and the Swift command-line tools (`xcode-select --install`). The only third-party package is Sparkle 2.10.1, pinned in `Package.swift`.
 
 ```bash
 git clone https://github.com/gry79/grok-usage.git
@@ -123,7 +141,7 @@ cd grok-usage
 ./build.sh
 ```
 
-`build.sh` runs `swift build -c release`, assembles `build/Grok Usage.app` (Info.plist with `LSUIElement`, the English string catalog compiled to `en.lproj/Localizable.strings`, the menu bar PDF, and the app icon), and ad-hoc signs the bundle. With Xcode 26 or newer it compiles `App/AppIcon.icon` with `actool` into `Assets.car` and sets `CFBundleIconName` to `AppIcon`. Without that `actool`, it prints a warning and still builds, using `AppIcon.icns` (`CFBundleIconFile`) for macOS 14 and 15.
+`build.sh` runs `swift build -c release`, assembles `build/Grok Usage.app` (Info.plist with `LSUIElement`, the English string catalog compiled to `en.lproj/Localizable.strings`, the menu bar PDF, and the app icon), copies `Sparkle.framework` into `Contents/Frameworks`, and ad-hoc signs the bundle from the inside out. With Xcode 26 or newer it compiles `App/AppIcon.icon` with `actool` into `Assets.car` and sets `CFBundleIconName` to `AppIcon`. Without that `actool`, it prints a warning and still builds, using `AppIcon.icns` (`CFBundleIconFile`) for macOS 14 and 15.
 
 `VERSION=v1.2.3 ./build.sh` writes that version into the built app (`CFBundleShortVersionString` `1.2.3`, and `CFBundleVersion` derived as period-separated integers). The source `App/Info.plist` stays at `1.0.0`. `./scripts/make_dmg.sh` then packs `dist/GrokUsage-1.2.3.dmg` with an Applications symlink and a `.sha256` file. That script needs `hdiutil`, so it runs on a Mac.
 
@@ -134,7 +152,7 @@ cp -R "build/Grok Usage.app" /Applications/
 open "/Applications/Grok Usage.app"
 ```
 
-The first launch of an ad-hoc signed app may need a right-click → Open. **Launch at login** uses `SMAppService` and is more reliable once the app is in `/Applications`. If registration fails, the card says so.
+The first launch of an ad-hoc signed app may need a right-click → Open. **Launch at login** uses `SMAppService` and is more reliable once the app is in `/Applications`. If registration fails, the card says so. A later Developer ID update of that same copy keeps the login item. See [Updates](#updates).
 
 You can also open `Package.swift` in Xcode. The String Catalog is `Sources/GrokUsage/Resources/Localizable.xcstrings` (English source language). `./build.sh` is the path that produces the `.app` without Xcode; it converts the catalog with `scripts/xcstrings_to_strings.py`.
 
@@ -157,15 +175,55 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-That runs the Release workflow: `./build.sh` with `VERSION` set from the tag, an ad-hoc signature, `scripts/make_dmg.sh`, and a GitHub Release whose notes are generated from the commits. The DMG and its SHA-256 file are attached. You can also start the workflow from the Actions tab and pass the same tag.
+That runs the Release workflow. `./build.sh` writes the tag into `CFBundleShortVersionString` and `CFBundleVersion`. When the Developer ID secrets below are set, `scripts/sign_and_notarize.sh` signs Sparkle from the inside out (XPC services, `Autoupdate`, `Updater.app`, the framework, then the app), with the hardened runtime and a timestamp, and without `codesign --deep`. Notarization staples the `.app`. `scripts/make_sparkle_archive.sh` then packs that app with `ditto -c -k --keepParent`, signs the zip with Sparkle's `sign_update`, and writes `appcast.xml`. `scripts/make_dmg.sh` still builds the DMG. The GitHub Release gets the DMG, the zip, both SHA-256 files, and `appcast.xml`. You can also start the workflow from the Actions tab and pass the same tag.
 
-The DMG is ad-hoc signed unless these repository secrets are all set. They are not stored in the repo.
+`sparkle:version` is `CFBundleVersion`. `sparkle:shortVersionString` is the marketing version. `sparkle:minimumSystemVersion` is `14.0`. The release-notes link is the GitHub release page for that tag. The enclosure URL is `https://github.com/gry79/grok-usage/releases/download/<tag>/GrokUsage-<version>.zip`.
+
+To see an update offered, ship `v1.0.7` (install that build into `/Applications`), then ship `v1.0.8`. On the `1.0.7` app, choose **Check for Updates…**. Sparkle offers `1.0.8`.
+
+### Sparkle EdDSA keys
+
+Do this once, on a Mac, before the first Sparkle release. The private key stays out of the repo and out of the workflow log.
+
+1. Download the pinned Sparkle 2.10.1 tools:
+
+```bash
+git clone https://github.com/gry79/grok-usage.git
+cd grok-usage
+swift build -c release --product GrokUsage
+```
+
+2. Run `generate_keys` from that download. It stores the private key in the login Keychain and prints the public key:
+
+```bash
+GEN="$(find .build -type f -name generate_keys ! -path '*/old_dsa_scripts/*' | head -n 1)"
+"$GEN"
+```
+
+3. Paste the public key into `App/Info.plist` line 38, replacing `REPLACE_WITH_SPARKLE_PUBLIC_ED_KEY`. That line is the `<string>` directly under `<key>SUPublicEDKey</key>`. Commit the plist. To print the public key again later, run `"$GEN" -p`.
+
+4. Export the private key. The destination file must not already exist:
+
+```bash
+"$GEN" -x "$HOME/sparkle-ed-private-key"
+```
+
+5. On GitHub, open **Settings → Secrets and variables → Actions → New repository secret**. Name it `SPARKLE_ED_PRIVATE_KEY`. Paste the whole file. Then delete the file:
+
+```bash
+rm -P "$HOME/sparkle-ed-private-key"
+```
+
+The release job stops with an error if that secret is missing, or if `SUPublicEDKey` is still the placeholder. It passes the secret to `sign_update --ed-key-file` and does not print it.
+
+The DMG is ad-hoc signed unless these repository secrets are all set. They are not stored in the repo. Sparkle updates of an ad-hoc build are not a substitute for the Developer ID signature below.
 
 | Secret | Purpose |
 | --- | --- |
 | `MACOS_CERTIFICATE_P12` | Base64 of a Developer ID Application `.p12` that includes the private key. Spaces and line breaks in the secret are ignored. |
 | `MACOS_CERTIFICATE_PASSWORD` | Password for that `.p12`. |
 | `APPLE_TEAM_ID` | Apple team id. |
+| `SPARKLE_ED_PRIVATE_KEY` | EdDSA private key from `generate_keys -x`. Required. The workflow fails if it is missing and does not print it. |
 
 Notarization also needs one of these sets. If they are missing, the workflow still signs with the Developer ID and skips `notarytool`.
 

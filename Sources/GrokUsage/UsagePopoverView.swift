@@ -199,7 +199,9 @@ struct UsagePopoverView: View {
                     model.signIn()
                 }
             }
-            updateRow
+            actionRow(L.tr("Check for Updates…", comment: "Asks Sparkle to look for an update.")) {
+                model.checkForUpdates()
+            }
             actionRow(L.tr("Quit", comment: "Quits the menu bar app.")) {
                 model.quit()
             }
@@ -207,31 +209,7 @@ struct UsagePopoverView: View {
         .padding(.vertical, 6)
     }
 
-    @ViewBuilder
-    private var updateRow: some View {
-        switch model.updateRow {
-        case .check:
-            actionRow(L.tr("Check for Updates", comment: "Looks for a newer GitHub release.")) {
-                Task { await model.checkForUpdateManually() }
-            }
-        case .checking:
-            actionRow(L.tr("Checking for Updates…", comment: "Shown while a manual update check is running."), enabled: false) {}
-        case .upToDate:
-            actionRow(L.tr("You're up to date", comment: "Shown briefly after a manual update check finds no newer release."), enabled: false) {}
-        case .failed:
-            actionRow(L.tr("Update check failed", comment: "Shown briefly when a manual update check cannot reach GitHub."), enabled: false) {}
-        case .available(let tag, _):
-            actionRow(L.format(
-                "Update to %@",
-                comment: "Opens the newer GitHub release. The argument is a tag such as v1.2.3.",
-                tag
-            )) {
-                model.openUpdate()
-            }
-        }
-    }
-
-    private func actionRow(_ title: String, checked: Bool = false, enabled: Bool = true, action: @escaping @MainActor () -> Void) -> some View {
+    private func actionRow(_ title: String, checked: Bool = false, action: @escaping @MainActor () -> Void) -> some View {
         Button(action: action) {
             HStack {
                 Text(title)
@@ -247,7 +225,6 @@ struct UsagePopoverView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!enabled)
     }
 }
 

@@ -20,10 +20,14 @@ public struct AppConfig: Equatable, Sendable {
     public var dateFormat: String
     /// Unicode date pattern for the renewal line. Always a usable pattern.
     public var renewalDateFormat: String
-    /// When false, the app does not ask GitHub for a newer release.
+    /// When false, Sparkle does not schedule automatic update checks.
+    /// Check for Updates still runs.
     public var updateCheck: Bool
-    /// Hours between GitHub release checks. At least one hour.
+    /// Hours between Sparkle's automatic checks. At least one hour.
     public var updateCheckIntervalHours: Int
+    /// When true, Sparkle downloads an update in the background.
+    /// The default leaves the download in Sparkle's standard dialog.
+    public var automaticallyDownloadsUpdates: Bool
 
     public init(
         pollIntervalSeconds: Int,
@@ -31,7 +35,8 @@ public struct AppConfig: Equatable, Sendable {
         dateFormat: String? = nil,
         renewalDateFormat: String? = nil,
         updateCheck: Bool = true,
-        updateCheckIntervalHours: Int? = nil
+        updateCheckIntervalHours: Int? = nil,
+        automaticallyDownloadsUpdates: Bool = false
     ) {
         self.pollIntervalSeconds = Self.clamp(pollIntervalSeconds)
         let trimmed = oauthClientId?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -41,6 +46,7 @@ public struct AppConfig: Equatable, Sendable {
         self.updateCheck = updateCheck
         let hours = updateCheckIntervalHours ?? Self.defaultUpdateCheckIntervalHours
         self.updateCheckIntervalHours = max(Self.minimumUpdateCheckIntervalHours, hours)
+        self.automaticallyDownloadsUpdates = automaticallyDownloadsUpdates
     }
 
     public static let `default` = AppConfig(pollIntervalSeconds: defaultPollIntervalSeconds)
@@ -92,7 +98,8 @@ public actor ConfigStore {
             dateFormat: JSONValues.string(root["dateFormat"]),
             renewalDateFormat: JSONValues.string(root["renewalDateFormat"]),
             updateCheck: JSONValues.bool(root["updateCheck"]) ?? true,
-            updateCheckIntervalHours: JSONValues.int(root["updateCheckIntervalHours"])
+            updateCheckIntervalHours: JSONValues.int(root["updateCheckIntervalHours"]),
+            automaticallyDownloadsUpdates: JSONValues.bool(root["automaticallyDownloadsUpdates"]) ?? false
         )
     }
 

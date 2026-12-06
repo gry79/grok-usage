@@ -15,7 +15,6 @@ private final class ControllerBox: @unchecked Sendable {
 final class StatusItemController: NSObject {
     private let model: UsageModel
     private let scheduler: RefreshScheduler
-    private let updateScheduler: UpdateScheduler
     private let statusItem: NSStatusItem
     private let popover: NSPopover
     private var hostingController: NSHostingController<UsagePopoverView>?
@@ -29,7 +28,6 @@ final class StatusItemController: NSObject {
     init(model: UsageModel) {
         self.model = model
         self.scheduler = RefreshScheduler(model: model)
-        self.updateScheduler = UpdateScheduler(model: model)
         self.popover = NSPopover()
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         super.init()
@@ -77,7 +75,6 @@ final class StatusItemController: NSObject {
             await model.bootstrap()
             applyStatus()
             scheduler.start()
-            updateScheduler.start()
         }
     }
 
@@ -151,35 +148,14 @@ final class StatusItemController: NSObject {
         launch.state = model.launchAtLogin ? .on : .off
         menu.addItem(launch)
         menu.addItem(.separator())
-        menu.addItem(updateMenuItem())
+        menu.addItem(menuItem(
+            L.tr("Check for Updates…", comment: "Asks Sparkle to look for an update."),
+            action: #selector(checkForUpdateFromMenu(_:))
+        ))
         menu.addItem(menuItem(L.tr("Quit", comment: "Quits the menu bar app."), action: #selector(quitFromMenu(_:))))
         statusItem.menu = menu
         statusItem.button?.performClick(nil)
         statusItem.menu = nil
-    }
-
-    private func updateMenuItem() -> NSMenuItem {
-        switch model.updateRow {
-        case .check:
-            return menuItem(L.tr("Check for Updates", comment: "Looks for a newer GitHub release."), action: #selector(checkForUpdateFromMenu(_:)))
-        case .checking:
-            let item = menuItem(L.tr("Checking for Updates…", comment: "Shown while a manual update check is running."), action: nil)
-            item.isEnabled = false
-            return item
-        case .upToDate:
-            let item = menuItem(L.tr("You're up to date", comment: "Shown briefly after a manual update check finds no newer release."), action: nil)
-            item.isEnabled = false
-            return item
-        case .failed:
-            let item = menuItem(L.tr("Update check failed", comment: "Shown briefly when a manual update check cannot reach GitHub."), action: nil)
-            item.isEnabled = false
-            return item
-        case .available(let tag, _):
-            return menuItem(
-                L.format("Update to %@", comment: "Opens the newer GitHub release. The argument is a tag such as v1.2.3.", tag),
-                action: #selector(openUpdateFromMenu(_:))
-            )
-        }
     }
 
     private func menuItem(_ title: String, action: Selector?) -> NSMenuItem {
@@ -218,13 +194,7 @@ final class StatusItemController: NSObject {
     }
 
     @objc private func checkForUpdateFromMenu(_ sender: Any?) {
-        Task { @MainActor in
-            await model.checkForUpdateManually()
-        }
-    }
-
-    @objc private func openUpdateFromMenu(_ sender: Any?) {
-        model.openUpdate()
+        model.checkForUpdates()
     }
 
     fileprivate func applyStatus() {
@@ -275,7 +245,6 @@ final class StatusItemController: NSObject {
             _ = model.launchAtLogin
             _ = model.dateFormat
             _ = model.renewalDateFormat
-            _ = model.updateRow
             _ = model.banner
             _ = model.codeCopied
         } onChange: { [weak self] in
