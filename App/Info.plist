@@ -35,7 +35,7 @@
 	<key>SUFeedURL</key>
 	<string>https://github.com/gry79/grok-usage/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
-	<string>REPLACE_WITH_SPARKLE_PUBLIC_ED_KEY</string>
+	<string>byESlxf46nnwDztrDDgm+wwsx8usTT+x2K+F1R2Ka0Q=</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUScheduledCheckInterval</key>
