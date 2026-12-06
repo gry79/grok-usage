@@ -56,3 +56,12 @@ jobs:
           name: app-icon-rendered
           path: build/icon-preview/AppIcon-rendered.png
           if-no-files-found: error
+
+  certificate-import:
+    runs-on: macos-26
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Import a throwaway PKCS#12
+        run: ./scripts/ci_p12_import.sh

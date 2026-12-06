@@ -4,6 +4,11 @@
 # Usage:
 #   ./scripts/sign_and_notarize.sh app "build/Grok Usage.app"
 #   ./scripts/sign_and_notarize.sh dmg "dist/GrokUsage-1.2.3.dmg"
+#   ./scripts/sign_and_notarize.sh preflight
+#
+# preflight decodes the .p12, checks the password, and imports it. It does
+# not require a Developer ID Application identity, so CI can use a throwaway
+# certificate. app and dmg still require that identity.
 #
 # Certificate secrets (all three are required to sign):
 #   MACOS_CERTIFICATE_P12        base64 of a Developer ID Application .p12
@@ -24,11 +29,13 @@ cd "$(dirname "$0")/.."
 
 mode="${1:-}"
 target="${2:-}"
-if [[ "$mode" != "app" && "$mode" != "dmg" ]]; then
+if [[ "$mode" == "preflight" ]]; then
+  target=""
+elif [[ "$mode" != "app" && "$mode" != "dmg" ]]; then
   echo "Usage: scripts/sign_and_notarize.sh app|dmg <path>" >&2
+  echo "       scripts/sign_and_notarize.sh preflight" >&2
   exit 1
-fi
-if [[ -z "$target" || ! -e "$target" ]]; then
+elif [[ -z "$target" || ! -e "$target" ]]; then
   echo "Not found: ${target:-<missing path>}" >&2
   exit 1
 fi
@@ -38,37 +45,72 @@ if [[ -z "${MACOS_CERTIFICATE_P12:-}" || -z "${MACOS_CERTIFICATE_PASSWORD:-}" ||
   exit 0
 fi
 
+workdir="$(mktemp -d)"
+p12="$workdir/cert.p12"
+keychain="${RUNNER_TEMP:-/tmp}/grok-usage-signing.keychain-db"
+keychain_password="$(openssl rand -base64 32)"
+keydir=""
+previous_keychain=""
+
+cleanup() {
+  rm -rf "$workdir"
+  if [[ -n "$keydir" ]]; then
+    rm -rf "$keydir"
+  fi
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    security delete-keychain "$keychain" >/dev/null 2>&1 || true
+    if [[ -n "$previous_keychain" && -e "$previous_keychain" ]]; then
+      security default-keychain -s "$previous_keychain" >/dev/null 2>&1 || true
+    fi
+  fi
+}
+trap cleanup EXIT
+
+# Drop the spaces and line breaks a one-line base64 secret can pick up.
+cleaned_p12="$(printf '%s' "$MACOS_CERTIFICATE_P12" | tr -d '[:space:]')"
+if [[ -z "$cleaned_p12" ]]; then
+  echo "The MACOS_CERTIFICATE_P12 secret is not valid base64." >&2
+  exit 1
+fi
+if ! printf '%s' "$cleaned_p12" | openssl base64 -d -A > "$p12" 2>/dev/null; then
+  echo "The MACOS_CERTIFICATE_P12 secret is not valid base64." >&2
+  exit 1
+fi
+if [[ ! -s "$p12" ]]; then
+  echo "The MACOS_CERTIFICATE_P12 secret is not valid base64." >&2
+  exit 1
+fi
+
+pkcs12_error="$(mktemp)"
+pkcs12_ok=0
+if openssl pkcs12 -in "$p12" -noout -passin env:MACOS_CERTIFICATE_PASSWORD >/dev/null 2>"$pkcs12_error"; then
+  pkcs12_ok=1
+elif openssl pkcs12 -in "$p12" -noout -legacy -passin env:MACOS_CERTIFICATE_PASSWORD >/dev/null 2>>"$pkcs12_error"; then
+  pkcs12_ok=1
+fi
+if [[ "$pkcs12_ok" -ne 1 ]]; then
+  if grep -Eiq 'invalid password|mac verify error|bad decrypt' "$pkcs12_error"; then
+    echo "MACOS_CERTIFICATE_PASSWORD is the wrong password for the .p12." >&2
+  else
+    echo "MACOS_CERTIFICATE_P12 is not a PKCS#12 file. Export a .p12 from Keychain Access that includes the certificate and its private key, then base64-encode that file." >&2
+  fi
+  rm -f "$pkcs12_error"
+  exit 1
+fi
+rm -f "$pkcs12_error"
+
 if [[ "$(uname -s)" != "Darwin" ]]; then
   echo "Developer ID signing requires macOS." >&2
   exit 1
 fi
 
-keychain="${RUNNER_TEMP:-/tmp}/grok-usage-signing.keychain-db"
-keychain_password="$(openssl rand -base64 32)"
-p12="$(mktemp)"
-keydir=""
 previous_keychain="$(security default-keychain 2>/dev/null | tr -d '" ' || true)"
-
-cleanup() {
-  rm -f "$p12"
-  if [[ -n "$keydir" ]]; then
-    rm -rf "$keydir"
-  fi
-  security delete-keychain "$keychain" >/dev/null 2>&1 || true
-  if [[ -n "$previous_keychain" && -e "$previous_keychain" ]]; then
-    security default-keychain -s "$previous_keychain" >/dev/null 2>&1 || true
-  fi
-}
-trap cleanup EXIT
-
-openssl base64 -d -A > "$p12" << EOF
-${MACOS_CERTIFICATE_P12}
-EOF
-
 security create-keychain -p "$keychain_password" "$keychain"
 security set-keychain-settings -lut 21600 "$keychain"
 security unlock-keychain -p "$keychain_password" "$keychain"
-security import "$p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security >/dev/null
+# -f pkcs12 is required. Without it, security guesses from the filename and
+# reports "Unknown format in import" for a file that has no extension.
+security import "$p12" -k "$keychain" -f pkcs12 -t agg -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security >/dev/null
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" >/dev/null
 # Keep the login keychain on the search list. Bash 3.2 on macOS has no mapfile.
 existing=()
@@ -89,8 +131,13 @@ security default-keychain -s "$keychain"
 
 identities="$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' || true)"
 identity="${identities%%$'\n'*}"
+if [[ "$mode" == "preflight" ]]; then
+  echo "Imported the PKCS#12 into a temporary keychain."
+  exit 0
+fi
+
 if [[ -z "$identity" ]]; then
-  echo "The certificate has no Developer ID Application identity." >&2
+  echo "The .p12 imported, but it has no Developer ID Application identity. Export the certificate from Keychain Access together with its private key." >&2
   exit 1
 fi
 echo "Signing with: ${identity}"

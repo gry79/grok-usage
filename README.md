@@ -163,7 +163,7 @@ The DMG is ad-hoc signed unless these repository secrets are all set. They are n
 
 | Secret | Purpose |
 | --- | --- |
-| `MACOS_CERTIFICATE_P12` | Base64 of a Developer ID Application `.p12`. |
+| `MACOS_CERTIFICATE_P12` | Base64 of a Developer ID Application `.p12` that includes the private key. Spaces and line breaks in the secret are ignored. |
 | `MACOS_CERTIFICATE_PASSWORD` | Password for that `.p12`. |
 | `APPLE_TEAM_ID` | Apple team id. |
 
