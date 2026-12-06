@@ -114,14 +114,38 @@ struct UsagePopoverView: View {
                 .font(.caption)
                 .foregroundStyle(GrokPalette.secondary)
         } else if let fetched = model.snapshot?.fetchedAt {
-            Text(L.format(
-                "Updated %@",
-                comment: "Last successful refresh. The argument is a short time.",
-                UsageDateFormat.clockTime(fetched)
-            ))
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(L.format(
+                    "Updated %@",
+                    comment: "Last successful refresh. The argument is a short time.",
+                    UsageDateFormat.clockTime(fetched)
+                ))
+                .multilineTextAlignment(.leading)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer(minLength: 8)
+                versionLabel
+            }
             .font(.caption)
             .foregroundStyle(GrokPalette.secondary)
         }
+    }
+
+    /// `v` plus `CFBundleShortVersionString`. Release tags set that string in
+    /// `build.sh`. A bundle without it shows the localized fallback.
+    private var versionLabel: some View {
+        let shortVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        return Group {
+            if let version = AppVersionLabel.display(shortVersion: shortVersion) {
+                Text(verbatim: version)
+            } else {
+                Text(L.tr("dev", comment: "Shown when the app bundle has no CFBundleShortVersionString."))
+            }
+        }
+        .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
+        .layoutPriority(1)
     }
 
     private var signedOutPrompt: some View {

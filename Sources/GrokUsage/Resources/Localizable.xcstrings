@@ -589,6 +589,18 @@
         }
       }
     },
+    "dev": {
+      "comment": "Shown when the app bundle has no CFBundleShortVersionString.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dev"
+          }
+        }
+      }
+    },
     "Updated %@": {
       "comment": "Last successful refresh. The argument is a short time.",
       "extractionState": "manual",
