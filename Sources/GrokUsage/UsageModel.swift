@@ -21,8 +21,6 @@ final class UsageModel {
     var dateFormat = AppConfig.defaultDateFormat
     /// Resolved renewal pattern from `config.json`. Reloaded on every refresh.
     var renewalDateFormat = AppConfig.defaultRenewalDateFormat
-    /// The row directly above Quit. A known update replaces the manual check.
-    var updateRow: UpdateRow = .check
 
     @ObservationIgnored private let paths: AppPaths
     @ObservationIgnored private let client: URLSessionHTTPClient
@@ -33,8 +31,7 @@ final class UsageModel {
     @ObservationIgnored private var auth: XaiOAuthProvider
     @ObservationIgnored private var refreshGeneration = 0
     @ObservationIgnored private var loginTask: Task<Void, Never>?
-    @ObservationIgnored private var updateNoticeTask: Task<Void, Never>?
-    @ObservationIgnored private var manualUpdateGeneration = 0
+    @ObservationIgnored private var sparkleUpdates: SparkleUpdates?
 
     init(paths: AppPaths = .live()) {
         self.paths = paths
@@ -77,11 +74,12 @@ final class UsageModel {
         (try? await config.load())?.pollIntervalSeconds ?? AppConfig.defaultPollIntervalSeconds
     }
 
-    /// Re-reads `dateFormat` and `renewalDateFormat` so an edit applies on the next refresh.
+    /// Re-reads date patterns and Sparkle settings so an edit applies on the next refresh.
     func reloadDateFormats() async {
-        let loaded = try? await config.load()
-        dateFormat = loaded?.dateFormat ?? AppConfig.defaultDateFormat
-        renewalDateFormat = loaded?.renewalDateFormat ?? AppConfig.defaultRenewalDateFormat
+        let loaded = (try? await config.load()) ?? .default
+        dateFormat = loaded.dateFormat
+        renewalDateFormat = loaded.renewalDateFormat
+        applySparkleSettings(loaded)
     }
 
     func refresh() async {
@@ -189,104 +187,29 @@ final class UsageModel {
         }
     }
 
-    /// Manual check. Runs even when `updateCheck` is false.
-    func checkForUpdateManually() async {
-        await checkForUpdate(manual: true)
-    }
-
-    /// Automatic check. Skipped when `updateCheck` is false. Failures stay in the log.
-    func checkForUpdateAutomatically() async {
-        await checkForUpdate(manual: false)
-    }
-
-    func openUpdate() {
-        let url: URL
-        if case .available(_, let page) = updateRow {
-            url = page
+    /// Manual Sparkle check. Runs when `updateCheck` is false.
+    func checkForUpdates() {
+        let updates = sparkleUpdates ?? SparkleUpdates()
+        sparkleUpdates = updates
+        if updates.checkForUpdates() {
+            log("Check for Updates")
         } else {
-            url = UpdateCheck.releasesPageURL
+            banner = L.tr(
+                "Check for Updates is not set up in this build.",
+                comment: "Shown when SUPublicEDKey is still the placeholder."
+            )
+            log("Check for Updates skipped: SUPublicEDKey is still the placeholder")
         }
-        let opened = openExternal(url)
-        log(opened ? "Opened the release page" : "The release page did not open")
-    }
-
-    func currentUpdateIntervalHours() async -> Int {
-        (try? await config.load())?.updateCheckIntervalHours ?? AppConfig.defaultUpdateCheckIntervalHours
     }
 
     func quit() {
         NSApp.terminate(nil)
     }
 
-    private func checkForUpdate(manual: Bool) async {
-        if !manual {
-            let enabled = (try? await config.load())?.updateCheck ?? true
-            guard enabled else { return }
-            if case .checking = updateRow { return }
-        }
-        let token: Int
-        if manual {
-            manualUpdateGeneration += 1
-            token = manualUpdateGeneration
-            updateNoticeTask?.cancel()
-            updateRow = .checking
-        } else {
-            token = manualUpdateGeneration
-        }
-        let outcome = await fetchLatestRelease()
-        guard token == manualUpdateGeneration else { return }
-        switch outcome {
-        case .newer(let release):
-            updateNoticeTask?.cancel()
-            updateRow = .available(tag: release.displayTag, url: release.pageURL)
-            log("Update available \(release.displayTag)")
-        case .current:
-            if manual {
-                updateRow = .upToDate
-                revertUpdateNotice(token: token)
-            } else if case .available = updateRow {
-                updateRow = .check
-            }
-            log("Update check: this version is current")
-        case .failed(let message):
-            log(message)
-            if manual {
-                updateRow = .failed
-                revertUpdateNotice(token: token)
-            }
-        }
-    }
-
-    private func revertUpdateNotice(token: Int) {
-        updateNoticeTask?.cancel()
-        updateNoticeTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
-            guard !Task.isCancelled, token == manualUpdateGeneration else { return }
-            switch updateRow {
-            case .upToDate, .failed:
-                updateRow = .check
-            default:
-                break
-            }
-        }
-    }
-
-    private func fetchLatestRelease() async -> UpdateFetchOutcome {
-        do {
-            let result = try await client.send(UpdateCheck.request())
-            guard result.statusCode == 200 else {
-                return .failed("Update check failed (HTTP \(result.statusCode))")
-            }
-            if let release = UpdateCheck.newerRelease(current: AppVersion.marketing, body: result.body) {
-                return .newer(release)
-            }
-            if UpdateCheck.decode(result.body) != nil {
-                return .current
-            }
-            return .failed("Update check failed (the release list could not be read)")
-        } catch {
-            return .failed("Update check failed")
-        }
+    private func applySparkleSettings(_ config: AppConfig) {
+        let updates = sparkleUpdates ?? SparkleUpdates()
+        updates.apply(config)
+        sparkleUpdates = updates
     }
 
     private func runSignIn() async {
@@ -525,58 +448,6 @@ final class UsageModel {
             return L.tr("The usage request timed out.", comment: "Shown when the usage request times out.")
         default:
             return L.tr("Sign-in could not be completed.", comment: "Generic sign-in failure.")
-        }
-    }
-}
-
-enum AppVersion {
-    /// `CFBundleShortVersionString`, or `0` when the bundle has none.
-    static var marketing: String {
-        let value = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-        let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return trimmed.isEmpty ? "0" : trimmed
-    }
-}
-
-enum UpdateRow: Equatable {
-    case check
-    case checking
-    case upToDate
-    case failed
-    case available(tag: String, url: URL)
-}
-
-private enum UpdateFetchOutcome {
-    case newer(LatestRelease)
-    case current
-    case failed(String)
-}
-
-@MainActor
-final class UpdateScheduler {
-    private let model: UsageModel
-    private var task: Task<Void, Never>?
-
-    init(model: UsageModel) {
-        self.model = model
-    }
-
-    func start() {
-        task?.cancel()
-        task = Task { @MainActor [weak self] in
-            guard let self else { return }
-            await self.model.checkForUpdateAutomatically()
-            while !Task.isCancelled {
-                let hours = await self.model.currentUpdateIntervalHours()
-                let nanos = UInt64(max(1, hours)) * 3_600_000_000_000
-                do {
-                    try await Task.sleep(nanoseconds: nanos)
-                } catch {
-                    break
-                }
-                if Task.isCancelled { break }
-                await self.model.checkForUpdateAutomatically()
-            }
         }
     }
 }

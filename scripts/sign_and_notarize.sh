@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
-# Sign with a Developer ID certificate, then notarize a DMG, when secrets exist.
+# Sign with a Developer ID certificate, then notarize, when secrets exist.
 #
 # Usage:
 #   ./scripts/sign_and_notarize.sh app "build/Grok Usage.app"
 #   ./scripts/sign_and_notarize.sh dmg "dist/GrokUsage-1.2.3.dmg"
 #   ./scripts/sign_and_notarize.sh preflight
+#
+# app mode signs Sparkle.framework from the inside out (XPC services, Autoupdate,
+# Updater.app, then the framework, then the app). It does not use codesign --deep.
+# When notarization secrets are set, the app is zipped for notarytool and the
+# ticket is stapled onto the .app so a later ditto zip keeps the staple.
 #
 # preflight decodes the .p12, checks the password, and imports it. It does
 # not require a Developer ID Application identity, so CI can use a throwaway
@@ -142,39 +147,72 @@ if [[ -z "$identity" ]]; then
 fi
 echo "Signing with: ${identity}"
 
+# shellcheck source=scripts/sign_sparkle.sh
+source "scripts/sign_sparkle.sh"
+
+verify_sparkle() {
+  local app="$1"
+  local fw="${app}/Contents/Frameworks/Sparkle.framework"
+  local version="${fw}/Versions/B"
+  codesign --verify --strict "$app"
+  codesign --verify --strict "$fw"
+  codesign --verify --strict "${version}/XPCServices/Installer.xpc"
+  codesign --verify --strict "${version}/XPCServices/Downloader.xpc"
+  codesign --verify --strict "${version}/Autoupdate"
+  codesign --verify --strict "${version}/Updater.app"
+}
+
+notarize_and_staple() {
+  local target="$1"
+  local submit="$target"
+  local tmp=""
+  if [[ -d "$target" ]]; then
+    tmp="$(mktemp -d)"
+    submit="${tmp}/notarize.zip"
+    ditto -c -k --keepParent "$target" "$submit"
+  fi
+  if [[ -n "${APPLE_API_KEY_ID:-}" && -n "${APPLE_API_ISSUER_ID:-}" && -n "${APPLE_API_KEY:-}" ]]; then
+    local keydir
+    keydir="$(mktemp -d)"
+    openssl base64 -d -A > "${keydir}/AuthKey_${APPLE_API_KEY_ID}.p8" << EOF
+${APPLE_API_KEY}
+EOF
+    xcrun notarytool submit "$submit" \
+      --key "${keydir}/AuthKey_${APPLE_API_KEY_ID}.p8" \
+      --key-id "$APPLE_API_KEY_ID" \
+      --issuer "$APPLE_API_ISSUER_ID" \
+      --wait
+    rm -rf "$keydir"
+    xcrun stapler staple "$target"
+    echo "Notarized and stapled ${target}"
+  elif [[ -n "${APPLE_ID:-}" && -n "${APPLE_APP_PASSWORD:-}" ]]; then
+    xcrun notarytool submit "$submit" \
+      --apple-id "$APPLE_ID" \
+      --password "$APPLE_APP_PASSWORD" \
+      --team-id "$APPLE_TEAM_ID" \
+      --wait
+    xcrun stapler staple "$target"
+    echo "Notarized and stapled ${target}"
+  else
+    echo "Signed ${target}. Notarization secrets are not set, so notarytool was skipped."
+  fi
+  if [[ -n "$tmp" ]]; then
+    rm -rf "$tmp"
+  fi
+}
+
 if [[ "$mode" == "app" ]]; then
+  sign_sparkle_framework "$target" "$identity"
   codesign --force --options runtime --timestamp \
     --entitlements "App/GrokUsage.entitlements" \
     --sign "$identity" \
     "$target"
-  codesign --verify --strict --verbose=2 "$target"
-  echo "Signed ${target}"
+  verify_sparkle "$target"
+  echo "Signed ${target} (Sparkle signed inside out, hardened runtime, no --deep)"
+  notarize_and_staple "$target"
   exit 0
 fi
 
 codesign --force --timestamp --sign "$identity" "$target"
 codesign --verify --strict --verbose=2 "$target"
-
-if [[ -n "${APPLE_API_KEY_ID:-}" && -n "${APPLE_API_ISSUER_ID:-}" && -n "${APPLE_API_KEY:-}" ]]; then
-  keydir="$(mktemp -d)"
-  openssl base64 -d -A > "${keydir}/AuthKey_${APPLE_API_KEY_ID}.p8" << EOF
-${APPLE_API_KEY}
-EOF
-  xcrun notarytool submit "$target" \
-    --key "${keydir}/AuthKey_${APPLE_API_KEY_ID}.p8" \
-    --key-id "$APPLE_API_KEY_ID" \
-    --issuer "$APPLE_API_ISSUER_ID" \
-    --wait
-  xcrun stapler staple "$target"
-  echo "Notarized and stapled ${target}"
-elif [[ -n "${APPLE_ID:-}" && -n "${APPLE_APP_PASSWORD:-}" ]]; then
-  xcrun notarytool submit "$target" \
-    --apple-id "$APPLE_ID" \
-    --password "$APPLE_APP_PASSWORD" \
-    --team-id "$APPLE_TEAM_ID" \
-    --wait
-  xcrun stapler staple "$target"
-  echo "Notarized and stapled ${target}"
-else
-  echo "Signed ${target}. Notarization secrets are not set, so notarytool was skipped."
-fi
+notarize_and_staple "$target"

@@ -18,8 +18,11 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
   exit 1
 fi
 
-swift build -c release --product GrokUsage
-BIN_DIR="$(swift build -c release --show-bin-path)"
+# Sparkle.framework is copied into Contents/Frameworks. The binary has to look there.
+swift build -c release --product GrokUsage \
+  -Xlinker -rpath -Xlinker @executable_path/../Frameworks
+BIN_DIR="$(swift build -c release --product GrokUsage --show-bin-path \
+  -Xlinker -rpath -Xlinker @executable_path/../Frameworks)"
 
 APP="build/Grok Usage.app"
 rm -rf "$APP"
@@ -33,6 +36,29 @@ python3 scripts/xcstrings_to_strings.py \
   "Sources/GrokUsage/Resources/Localizable.xcstrings" \
   "$APP/Contents/Resources/en.lproj/Localizable.strings"
 chmod 755 "$APP/Contents/MacOS/GrokUsage"
+
+embed_sparkle() {
+  local framework=""
+  while IFS= read -r candidate; do
+    framework="$candidate"
+    break
+  done < <(find .build -type d -path '*/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework')
+  if [[ -z "$framework" ]]; then
+    echo "Sparkle.framework was not found under .build. swift build should have fetched Sparkle." >&2
+    exit 1
+  fi
+  mkdir -p "$APP/Contents/Frameworks"
+  rm -rf "$APP/Contents/Frameworks/Sparkle.framework"
+  ditto "$framework" "$APP/Contents/Frameworks/Sparkle.framework"
+  echo "Embedded Sparkle.framework"
+}
+
+embed_sparkle
+
+if [[ -n "${SPARKLE_PUBLIC_ED_KEY:-}" ]]; then
+  /usr/libexec/PlistBuddy -c "Set :SUPublicEDKey ${SPARKLE_PUBLIC_ED_KEY}" "$APP/Contents/Info.plist"
+  echo "Applied SPARKLE_PUBLIC_ED_KEY to the built Info.plist"
+fi
 
 if [[ -n "${VERSION:-}" ]]; then
   short="${VERSION#v}"
@@ -50,6 +76,8 @@ if [[ -n "${VERSION:-}" ]]; then
     exit 1
   fi
   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${short}" "$APP/Contents/Info.plist"
+  # Sparkle orders releases by CFBundleVersion (sparkle:version). A tag v1.0.8
+  # must produce a greater value than v1.0.7. Plain vX.Y.Z tags already do.
   /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${build}" "$APP/Contents/Info.plist"
   echo "Version ${short} (${build})"
 fi
@@ -104,6 +132,15 @@ if [[ "${REQUIRE_ACTOOL:-}" == "1" && ! -f "$APP/Contents/Resources/Assets.car" 
   exit 1
 fi
 
+# shellcheck source=scripts/sign_sparkle.sh
+source "scripts/sign_sparkle.sh"
+sign_sparkle_framework "$APP" "-"
 codesign --force --sign - "$APP"
+codesign --verify --strict "$APP"
+codesign --verify --strict "$APP/Contents/Frameworks/Sparkle.framework"
+if ! otool -l "$APP/Contents/MacOS/GrokUsage" | grep -q '@executable_path/../Frameworks'; then
+  echo "GrokUsage is missing the Frameworks rpath, so Sparkle.framework will not load." >&2
+  exit 1
+fi
 echo "Built $APP (ad-hoc signature)"
 echo "Install with: cp -R \"$APP\" /Applications/"

@@ -59,6 +59,21 @@ jobs:
           echo "VERSION=${tag}" >> "$GITHUB_ENV"
           echo "Releasing ${tag}"
 
+      - name: Require the Sparkle EdDSA key
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          if [[ -z "${SPARKLE_ED_PRIVATE_KEY}" ]]; then
+            echo "::error::SPARKLE_ED_PRIVATE_KEY is not set. Export it with Sparkle's generate_keys -x and add that file as a repository secret. The key is not printed."
+            exit 1
+          fi
+          echo "SPARKLE_ED_PRIVATE_KEY is set."
+          public="$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' App/Info.plist)"
+          if [[ "$public" == "REPLACE_WITH_SPARKLE_PUBLIC_ED_KEY" || -z "$public" ]]; then
+            echo "::error::SUPublicEDKey in App/Info.plist is still the placeholder. Paste the public key from generate_keys into the string under SUPublicEDKey."
+            exit 1
+          fi
+
       - name: Build
         run: REQUIRE_ACTOOL=1 ./build.sh
 
@@ -73,6 +88,11 @@ jobs:
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
         run: ./scripts/sign_and_notarize.sh app "build/Grok Usage.app"
+
+      - name: Build the Sparkle zip and appcast
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: ./scripts/make_sparkle_archive.sh "build/Grok Usage.app"
 
       - name: Package the DMG
         run: ./scripts/make_dmg.sh "build/Grok Usage.app"
@@ -100,3 +120,6 @@ jobs:
           files: |
             dist/GrokUsage-*.dmg
             dist/GrokUsage-*.dmg.sha256
+            dist/GrokUsage-*.zip
+            dist/GrokUsage-*.zip.sha256
+            dist/appcast.xml

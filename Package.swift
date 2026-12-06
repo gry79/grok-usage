@@ -10,11 +10,18 @@ let package = Package(
         .library(name: "GrokUsageCore", targets: ["GrokUsageCore"]),
         .executable(name: "GrokUsage", targets: ["GrokUsage"]),
     ],
+    dependencies: [
+        // Latest stable Sparkle 2.x. 2.11.0 is still a beta, so the pin stays on 2.10.1.
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
+    ],
     targets: [
         .target(name: "GrokUsageCore"),
         .executableTarget(
             name: "GrokUsage",
-            dependencies: ["GrokUsageCore"],
+            dependencies: [
+                "GrokUsageCore",
+                .product(name: "Sparkle", package: "Sparkle"),
+            ],
             resources: [
                 .copy("Resources"),
             ]
