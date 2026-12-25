@@ -78,8 +78,8 @@ struct UsagePopoverView: View {
                     }
                 }
                 if let resets = snapshot.periodEnd {
-                    // Minute ticks keep the countdown current while the popover stays open.
-                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                    // Refresh at each full minute so the countdown tracks the system clock.
+                    TimelineView(.everyMinute) { context in
                         if let line = ResetCountdownText.line(until: resets, now: context.date) {
                             Text(line)
                                 .font(.caption)
