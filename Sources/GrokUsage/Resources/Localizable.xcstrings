@@ -1,6 +1,42 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld days": {
+      "comment": "Countdown unit. The argument is a day count other than one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days"
+          }
+        }
+      }
+    },
+    "%lld hours": {
+      "comment": "Countdown unit. The argument is an hour count other than one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld hours"
+          }
+        }
+      }
+    },
+    "%lld minutes": {
+      "comment": "Countdown unit. The argument is a minute count other than one.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld minutes"
+          }
+        }
+      }
+    },
     "%lld%%": {
       "comment": "Menu bar usage percentage.",
       "extractionState": "manual",
@@ -37,6 +73,18 @@
         }
       }
     },
+    "< 1 minute": {
+      "comment": "Shown when the usage reset is less than a minute away.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "< 1 minute"
+          }
+        }
+      }
+    },
     "<1%": {
       "comment": "Usage greater than zero and below half a percent.",
       "extractionState": "manual",
@@ -57,6 +105,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Browser sign-in could not start. Switching to a device code."
+          }
+        }
+      }
+    },
+    "1 day": {
+      "comment": "Countdown unit. Exactly one day remains.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 day"
+          }
+        }
+      }
+    },
+    "1 hour": {
+      "comment": "Countdown unit. Exactly one hour remains.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 hour"
+          }
+        }
+      }
+    },
+    "1 minute": {
+      "comment": "Countdown unit. Exactly one minute remains.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 minute"
           }
         }
       }

@@ -57,23 +57,38 @@ struct UsagePopoverView: View {
                     .minimumScaleFactor(0.85)
                 }
             }
-            HStack(alignment: .firstTextBaseline) {
-                Text(PercentText.used(snapshot.usedPercent))
-                    .font(.system(size: 28, weight: .semibold))
-                    .foregroundStyle(GrokPalette.primary)
-                Spacer(minLength: 8)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(PercentText.used(snapshot.usedPercent))
+                        .font(.system(size: 28, weight: .semibold))
+                        .foregroundStyle(GrokPalette.primary)
+                    Spacer(minLength: 8)
+                    if let resets = snapshot.periodEnd {
+                        Text(L.format(
+                            "Resets %@",
+                            comment: "Reset time. The argument is a local date and time such as 01.12.2026 17:58.",
+                            UsageDateFormat.resets(resets, pattern: model.dateFormat)
+                        ))
+                        .font(.subheadline)
+                        .foregroundStyle(GrokPalette.secondary)
+                        .multilineTextAlignment(.trailing)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 if let resets = snapshot.periodEnd {
-                    Text(L.format(
-                        "Resets %@",
-                        comment: "Reset time. The argument is a local date and time such as 01.12.2026 17:58.",
-                        UsageDateFormat.resets(resets, pattern: model.dateFormat)
-                    ))
-                    .font(.subheadline)
-                    .foregroundStyle(GrokPalette.secondary)
-                    .multilineTextAlignment(.trailing)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .fixedSize(horizontal: false, vertical: true)
+                    // Minute ticks keep the countdown current while the popover stays open.
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        if let line = ResetCountdownText.line(until: resets, now: context.date) {
+                            Text(line)
+                                .font(.caption)
+                                .foregroundStyle(GrokPalette.secondary)
+                                .multilineTextAlignment(.trailing)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                        }
+                    }
                 }
             }
             UsageBar(snapshot: snapshot)
