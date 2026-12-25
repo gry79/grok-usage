@@ -38,6 +38,40 @@ enum PercentText {
     }
 }
 
+enum ResetCountdownText {
+    /// Localized countdown, or `nil` when the reset is now or already past.
+    static func line(until reset: Date, now: Date) -> String? {
+        switch ResetCountdown.display(until: reset, now: now) {
+        case .hidden:
+            return nil
+        case .lessThanAMinute:
+            return L.tr("< 1 minute", comment: "Shown when the usage reset is less than a minute away.")
+        case .units(let units):
+            return units.map(phrase).joined(separator: ", ")
+        }
+    }
+
+    private static func phrase(_ unit: ResetCountdown.Unit) -> String {
+        switch unit {
+        case .days(let value):
+            if value == 1 {
+                return L.tr("1 day", comment: "Countdown unit. Exactly one day remains.")
+            }
+            return L.format("%lld days", comment: "Countdown unit. The argument is a day count other than one.", value)
+        case .hours(let value):
+            if value == 1 {
+                return L.tr("1 hour", comment: "Countdown unit. Exactly one hour remains.")
+            }
+            return L.format("%lld hours", comment: "Countdown unit. The argument is an hour count other than one.", value)
+        case .minutes(let value):
+            if value == 1 {
+                return L.tr("1 minute", comment: "Countdown unit. Exactly one minute remains.")
+            }
+            return L.format("%lld minutes", comment: "Countdown unit. The argument is a minute count other than one.", value)
+        }
+    }
+}
+
 enum PeriodText {
     static func footer(_ kind: UsagePeriodKind) -> String {
         switch kind {
