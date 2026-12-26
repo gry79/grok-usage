@@ -129,7 +129,6 @@ public enum ProductKind: String, Equatable, Sendable {
     case voice
     case build
     case bot
-    case cursor
     case unknown
 }
 
@@ -156,7 +155,9 @@ public enum ProductCatalog {
         switch normalized {
         case "grokchat", "chat":
             return .chat
-        case "grokbuild", "build":
+        // The dashboard renamed Cursor to Grok Build. Older payloads still send
+        // "Cursor", "GrokCursor", or the numeric product code 10.
+        case "grokbuild", "build", "cursor", "grokcursor", "10":
             return .build
         case "grokbot", "bot":
             return .bot
@@ -164,10 +165,6 @@ public enum ProductCatalog {
         // spaces collapse to the same key.
         case "grokvoice", "voice":
             return .voice
-        // Dashboard product "Cursor". The credits payload uses that name, or the
-        // numeric product code 10.
-        case "cursor", "grokcursor", "10":
-            return .cursor
         default:
             return .unknown
         }
@@ -179,7 +176,6 @@ public enum ProductCatalog {
         case .voice: return "Voice"
         case .build: return "Grok Build"
         case .bot: return "Grok Bot"
-        case .cursor: return "Cursor"
         case .unknown: return readableName(raw)
         }
     }
@@ -210,21 +206,33 @@ public enum ProductCatalog {
         case .voice: return 1
         case .bot: return 2
         case .build: return 3
-        case .cursor: return 4
-        case .unknown: return 5
+        case .unknown: return 4
         }
     }
 
     public static func shares(_ products: [ProductUsage]) -> [ProductShare] {
-        products.map { product in
+        // Known products merge when two API keys name the same category, so a
+        // transition payload with both "Cursor" and "GrokBuild" shows one
+        // "Grok Build" row whose percent is the sum. Unknown keys stay separate.
+        var merged: [String: ProductShare] = [:]
+        var order: [String] = []
+        for product in products {
             let kind = kind(for: product.product)
-            return ProductShare(
-                key: product.product,
-                usagePercent: product.usagePercent,
-                kind: kind,
-                label: label(for: product.product, kind: kind)
-            )
+            let id = kind == .unknown ? "unknown:\(product.product)" : kind.rawValue
+            if var existing = merged[id] {
+                existing.usagePercent += product.usagePercent
+                merged[id] = existing
+            } else {
+                order.append(id)
+                merged[id] = ProductShare(
+                    key: id,
+                    usagePercent: product.usagePercent,
+                    kind: kind,
+                    label: label(for: product.product, kind: kind)
+                )
+            }
         }
+        return order.compactMap { merged[$0] }
         .sorted { lhs, rhs in
             if lhs.usagePercent != rhs.usagePercent {
                 return lhs.usagePercent > rhs.usagePercent

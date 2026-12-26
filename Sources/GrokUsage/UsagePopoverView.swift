@@ -310,14 +310,12 @@ enum GrokPalette {
     static let error = Color(red: 0.95, green: 0.47, blue: 0.36)
     /// #905AFE. Same sRGB value in light and dark mode.
     static let chat = Color(red: 144.0 / 255.0, green: 90.0 / 255.0, blue: 254.0 / 255.0)
-    /// #22C55E. Green, so it is not the Voice teal.
-    static let build = Color(red: 34.0 / 255.0, green: 197.0 / 255.0, blue: 94.0 / 255.0)
+    /// #0D84FE. The dashboard color for Grok Build, previously used for Cursor.
+    static let build = Color(red: 13.0 / 255.0, green: 132.0 / 255.0, blue: 254.0 / 255.0)
     /// #FF9800.
     static let bot = Color(red: 255.0 / 255.0, green: 152.0 / 255.0, blue: 0.0 / 255.0)
-    /// #14B8A6. Teal, distinct from Cursor blue.
+    /// #14B8A6. Teal, distinct from Grok Build blue.
     static let voice = Color(red: 20.0 / 255.0, green: 184.0 / 255.0, blue: 166.0 / 255.0)
-    /// #0D84FE.
-    static let cursor = Color(red: 13.0 / 255.0, green: 132.0 / 255.0, blue: 254.0 / 255.0)
     static let unknown = Color(white: 0.55)
 
     static func color(for kind: ProductKind) -> Color {
@@ -326,7 +324,6 @@ enum GrokPalette {
         case .voice: return voice
         case .build: return build
         case .bot: return bot
-        case .cursor: return cursor
         case .unknown: return unknown
         }
     }
