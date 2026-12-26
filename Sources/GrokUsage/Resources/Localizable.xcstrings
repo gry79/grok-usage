@@ -229,18 +229,6 @@
         }
       }
     },
-    "Cursor": {
-      "comment": "Cursor share of included usage.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cursor"
-          }
-        }
-      }
-    },
     "Daily included usage": {
       "comment": "Footer when the allowance period is daily.",
       "extractionState": "manual",

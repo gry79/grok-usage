@@ -48,7 +48,7 @@ public enum BillingParser {
         )
     }
 
-    /// Product keys are strings (`Cursor`, `GrokChat`) or a numeric product code (`10`).
+    /// Product keys are strings (`GrokBuild`, `GrokChat`, or the older `Cursor`) or a numeric product code (`10`).
     private static func productName(_ value: Any?) -> String? {
         if let name = JSONValues.string(value) { return name }
         if let number = JSONValues.double(value), number.isFinite, number == number.rounded() {

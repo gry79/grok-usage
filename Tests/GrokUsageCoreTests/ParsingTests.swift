@@ -52,9 +52,12 @@ final class ParsingTests: XCTestCase {
         XCTAssertEqual(segments.map(\.fraction), [0.04, 0.01, 0.01])
     }
 
-    func testCursorProductCodeAndPercentOrder() {
-        XCTAssertEqual(ProductCatalog.kind(for: "Cursor"), .cursor)
-        XCTAssertEqual(ProductCatalog.kind(for: "10"), .cursor)
+    func testCursorKeysMapToGrokBuildAndMerge() {
+        XCTAssertEqual(ProductCatalog.kind(for: "Cursor"), .build)
+        XCTAssertEqual(ProductCatalog.kind(for: "GrokCursor"), .build)
+        XCTAssertEqual(ProductCatalog.kind(for: "10"), .build)
+        XCTAssertEqual(ProductCatalog.kind(for: "GrokBuild"), .build)
+        XCTAssertEqual(ProductCatalog.label(for: "Cursor", kind: .build), "Grok Build")
         let shares = ProductCatalog.visibleShares([
             ProductUsage(product: "GrokBuild", usagePercent: 1),
             ProductUsage(product: "GrokChat", usagePercent: 4),
@@ -62,11 +65,18 @@ final class ParsingTests: XCTestCase {
             ProductUsage(product: "Cursor", usagePercent: 20),
             ProductUsage(product: "Mystery", usagePercent: 3),
         ])
-        XCTAssertEqual(shares.map(\.label), ["Cursor", "Chat", "Mystery", "Grok Bot", "Grok Build"])
-        XCTAssertEqual(shares.map(\.kind), [.cursor, .chat, .unknown, .bot, .build])
+        XCTAssertEqual(shares.map(\.label), ["Grok Build", "Chat", "Mystery", "Grok Bot"])
+        XCTAssertEqual(shares.map(\.kind), [.build, .chat, .unknown, .bot])
+        XCTAssertEqual(shares.first?.usagePercent, 21)
+        let segments = ProductCatalog.barSegments(products: [
+            ProductUsage(product: "Cursor", usagePercent: 20),
+            ProductUsage(product: "GrokBuild", usagePercent: 1),
+        ])
+        XCTAssertEqual(segments.map(\.kind), [.build])
+        XCTAssertEqual(segments.map(\.fraction), [0.21])
         let numeric = try? BillingParser.parse(Data(#"{"config":{"productUsage":[{"product":10,"usagePercent":20}]}}"#.utf8))
         XCTAssertEqual(numeric?.products.first?.product, "10")
-        XCTAssertEqual(ProductCatalog.kind(for: numeric?.products.first?.product ?? ""), .cursor)
+        XCTAssertEqual(ProductCatalog.kind(for: numeric?.products.first?.product ?? ""), .build)
     }
 
     func testUnknownProductSplitsCamelCase() {
